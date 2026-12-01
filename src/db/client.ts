@@ -99,13 +99,13 @@ export async function createPostgresDb(url: string): Promise<Db> {
     kind: "postgres",
     query: (text, params) => wrap(client).query(text, params),
     exec: (text) => wrap(client).exec(text),
-    tx: (fn) => client.begin((t) => fn(wrap(t as unknown as typeof client))) as Promise<never>,
-    asUser: (userId, fn) =>
+    tx: <T>(fn: (sql: Sql) => Promise<T>) => client.begin((t) => fn(wrap(t as unknown as typeof client))) as unknown as Promise<T>,
+    asUser: <T>(userId: string, fn: (sql: Sql) => Promise<T>) =>
       client.begin(async (t) => {
         const sql = wrap(t as unknown as typeof client);
         await asUserOn(sql, userId);
         return fn(sql);
-      }) as Promise<never>,
+      }) as unknown as Promise<T>,
     close: () => client.end(),
   };
 }

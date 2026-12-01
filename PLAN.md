@@ -149,8 +149,8 @@ Every module exports the same shape: `id`, `minimumData` check, `compute(dataset
 ### 5. Waste from over-ordering
 - **Inputs:** finished-goods invoice lines marked perishable, units sold of the mapped item.
 - **Minimum data:** 2 weeks of invoices and sales for the item.
-- **Calculation:** last 4 weeks, per item: purchased units, sold units (net of refunds), waste = purchased minus sold. Allowance = 10% of purchased (business setting). Flag items where waste is above 15% of purchased. Weekly cost = (waste minus allowance) x unit cost / 4.
-- **Planted:** 60 butter croissants bought per open day, about 40 sold.
+- **Calculation:** last 4 weeks, per item: purchased units, sold units (net of refunds), waste = purchased minus sold. Allowance = 15% of purchased (business setting; daily demand swings make 10 to 15% normal for pastries). Flag items where waste is above 25% of purchased. Weekly cost = (waste minus allowance) x unit cost / 4.
+- **Planted:** 48 butter croissants bought per open day, about 31 sold.
 - **Fix:** lower the standing croissant order to the 4-week average sold plus the allowance.
 
 ### Ranking and the headline

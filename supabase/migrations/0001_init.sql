@@ -83,6 +83,7 @@ create table catalog_items (
   name text not null,
   category text not null default 'Other',
   current_price_cents bigint check (current_price_cents >= 0),
+  variation_ids text[] not null default '{}', -- Square line items point at variations
   is_deleted boolean not null default false,
   updated_at timestamptz not null default now(),
   unique (business_id, source, external_id)

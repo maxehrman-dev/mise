@@ -50,7 +50,7 @@ Every ambiguity found in the build brief, the decision made, and why. Where a lo
 32. **Closed days.** Per-day averages count open days only (days with any completed order). A holiday closure (the seed closes on 4 July and Thanksgiving) never shows up as a loss.
 33. **Renamed items** are tracked by catalog id, so a rename does not split history. **Deleted items** keep their history and show their last known name with "(no longer on the menu)".
 34. **Promo baseline** is the same number of weeks immediately before the promo, compared per open day. Seasonal drift is a stated assumption on the finding.
-35. **Waste allowance** is 10% of purchased units (a business setting); items are flagged above 15%.
+35. **Waste allowance** is 15% of purchased units (a business setting); items are flagged above 25%. With realistic day-to-day demand swings, a well-run café wastes 10 to 15% of a pastry it orders at expected demand plus 5%, so a lower bar would flag honest items.
 36. **Minimum data.** Every finding states what it needs. Below that, the brief shows "Not enough data yet" with what is missing and when it will be ready, never a guess.
 37. **Confidence** is high, medium or low, from the amount of data and how stable it is, with the reason shown.
 38. **Unit conversion.** Invoice units convert to the menu's usage unit through a fixed table (case to each via pack count; fl oz, cup, quart, half gallon, gallon; oz, lb, kg, g). Volume never converts to weight. Rows that cannot convert are listed for the owner, never dropped.

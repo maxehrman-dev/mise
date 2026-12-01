@@ -180,7 +180,7 @@ export interface ImportResult {
 /** Import one CSV for one supplier. Runs inside the caller's transaction (system or user). */
 export async function importInvoiceCsv(
   sql: Sql,
-  input: { businessId: string; supplierName: string; fileName: string; text: string; map: ColumnMap; uploadedBy: string | null },
+  input: { businessId: string; supplierName: string; fileName: string; text: string; map: ColumnMap; uploadedBy: string | null; at?: Date },
 ): Promise<ImportResult> {
   if (Buffer.byteLength(input.text, "utf8") > MAX_UPLOAD_BYTES) {
     return { status: "invalid", imported: 0, skippedDuplicateRows: 0, unmatched: [], errors: [{ rowNumber: 0, field: "File", message: "is larger than 2 MB. Split it by month and upload each part." }] };
@@ -209,9 +209,9 @@ export async function importInvoiceCsv(
     [input.businessId, supplierName],
   );
   const [upload] = await sql.query<{ id: string }>(
-    `insert into invoice_uploads(business_id, supplier_id, file_name, file_sha256, row_count, column_map, uploaded_by)
-     values ($1, $2, $3, $4, $5, $6, $7) returning id`,
-    [input.businessId, supplier!.id, input.fileName.slice(0, 200), fileHash, lines.length, JSON.stringify(input.map), input.uploadedBy],
+    `insert into invoice_uploads(business_id, supplier_id, file_name, file_sha256, row_count, column_map, uploaded_by, created_at)
+     values ($1, $2, $3, $4, $5, $6, $7, coalesce($8, now())) returning id`,
+    [input.businessId, supplier!.id, input.fileName.slice(0, 200), fileHash, lines.length, JSON.stringify(input.map), input.uploadedBy, input.at ?? null],
   );
 
   let imported = 0;

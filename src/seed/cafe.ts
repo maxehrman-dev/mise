@@ -20,8 +20,8 @@ export const OAT = { sku: "POC-BAR32", priceBefore: 3000, priceAfter: 3360, chan
 export const PROMO = { name: "20% off pastries", start: "2026-11-02", percent: 20, uplift: 1.03 };
 // Planted problem 4: 14 regulars stop coming in mid October.
 export const LAPSED_COUNT = 14;
-// Planted problem 5: 40 butter croissants bought every open day, about 26 sold.
-export const CROISSANT_DAILY_ORDER = 40;
+// Planted problem 5: 48 butter croissants bought every open day, about 31 sold.
+export const CROISSANT_DAILY_ORDER = 48;
 // An earlier, real win-back: sent 2 November to 5 customers who drifted away in August; 3 came back.
 export const EARLIER_WINBACK = { date: "2026-11-02", hour: 10, returns: ["2026-11-06", "2026-11-10", "2026-11-18"] };
 
