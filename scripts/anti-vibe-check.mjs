@@ -10,7 +10,7 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
 // Files that are allowed to hold raw color values: the token sources.
 const TOKEN_FILES = new Set(["src/design/tokens.css", "src/design/tokens.ts"]);
 const SCAN_DIRS = ["src", "app", "docs"];
-const SCAN_ROOT_FILES = ["README.md", "PLAN.md", "DECISIONS.md"];
+const SCAN_ROOT_FILES = ["README.md", "PLAN.md", "DECISIONS.md", "DESIGN.md"];
 const CODE_EXT = new Set([".ts", ".tsx", ".css", ".mjs", ".js"]);
 const TEXT_EXT = new Set([".md", ...CODE_EXT]);
 const IGNORE_DIRS = new Set(["node_modules", ".next", "raw-sources"]);
