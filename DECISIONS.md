@@ -1,0 +1,86 @@
+# Decisions
+
+Every ambiguity found in the build brief, the decision made, and why. Where a logic rule does not apply yet, the reason is here.
+
+## Repository and process
+
+1. **Separate repository.** Mise lives in its own git repository with no PAM history or files. The GitHub integration in the build session could not create a repository, so the owner creates an empty private `mise` repository and the code is pushed there.
+2. **Strategy before code.** The owner asked for every relevant skill. startup-competitors, startup-positioning and startup-design (fast track) ran first and changed the plan: Square and Toast now ship free AI for labor and win-back, so the pitch leads with the cross-source findings. Results are in `docs/strategy/`.
+3. **Positioning attributes** (confirmed by the owner): cross-source findings, traceable numbers, priced for small shops. The ranked brief and the honest recovery rule are features, not positioning claims.
+4. **Pricing** (assumption until tested): free audit, Insights $49 and Autopilot $129 per location per month. See `docs/strategy/competitors/pricing-landscape.md`.
+5. **Anti-vibe gate.** The anti-vibe-check skill was not loadable in the build session, so its checkable rules were built into `scripts/anti-vibe-check.mjs` (run by `npm test`) and the Playwright rendered checks. The skill's PAM-specific section does not apply to Mise. Where the skill and the Mise brief disagree, the brief wins: no shadows at all (the skill allows them on menus), and no dark mode (see 50).
+
+## Stack
+
+6. **Postgres everywhere.** Supabase Postgres in production; PGlite (Postgres compiled to WebAssembly) for local development, tests and screenshots. The same migrations and row-level security run in both, so the RLS isolation test exercises real Postgres policies.
+7. **Database driver.** Server code talks SQL through `postgres` (postgres.js) using `SUPABASE_DB_URL` (the pooled connection string). `@supabase/supabase-js` and `@supabase/ssr` handle auth only. Reason: one SQL code path that is identical in tests and production. This adds one env var, `SUPABASE_DB_URL`, beyond the three named in the brief.
+8. **RLS is enforced for app queries.** Each request runs in a transaction that sets `request.jwt.claims` and `set local role authenticated`, exactly as Supabase's API does. Sync jobs, webhooks and the seed script run as the system role, which bypasses RLS by design.
+9. **Local data backend.** `DATA_BACKEND=pglite` (allowed only when `DEMO_MODE=true`) stores data in `.mise/pgdata` so the app runs with no keys at all. With `DATA_BACKEND=supabase` (the default), missing Supabase variables stop startup with a message naming each one.
+10. **No Tailwind or component kit.** Plain CSS with tokens, so nothing carries a default look.
+11. **Fonts are self-hosted** through `@fontsource` packages. No request goes to Google.
+12. **Claude model.** `claude-opus-5-5` at low effort, overridable with `ANTHROPIC_MODEL`. Explanations are cached per finding, so each distinct finding is explained once. `AI_EXPLANATIONS=off` is a kill switch.
+
+## Square
+
+13. **Backdated history cannot be created in Square Sandbox.** Square sets order timestamps on creation, so six months of history cannot be written to the Sandbox. The seed writes the six-month history directly to Postgres (source `seed`). `npm run seed:square` pushes the catalog, customers and team members plus a small set of current orders to the Sandbox, so "Connect Square" has real data to pull.
+14. **OAuth only in product code.** The app uses the Square OAuth code flow. The Sandbox seed script, which is not a product code path, uses a Sandbox personal access token (`SQUARE_SANDBOX_SEED_TOKEN`).
+15. **Scopes:** `MERCHANT_PROFILE_READ ORDERS_READ ITEMS_READ CUSTOMERS_READ EMPLOYEES_READ TIMECARDS_READ`. Read-only: Mise never changes anything in Square.
+16. **Labor data** uses the Timecards API (`labor.searchTimecards`), the current replacement for the deprecated Shifts API.
+17. **Token storage.** Access and refresh tokens are encrypted with AES-256-GCM (`TOKEN_ENCRYPTION_KEY`) in `connection_secrets`, a table no signed-in user can read. Tokens are refreshed when fewer than 7 days remain.
+18. **Revocation.** `oauth.authorization.revoked` marks the connection revoked, deletes its secrets, cancels any running sync, writes an audit entry and shows a banner on the brief and Connections.
+19. **Nightly sync** runs at 09:00 UTC through Vercel Cron, authenticated with `CRON_SECRET` (an added env var). Each run is incremental from the last successful watermark with a 3-day overlap, so late refunds and edits are picked up.
+20. **Idempotency.** Every synced row has a unique `(business_id, source, external_id)` and is upserted, so running a sync twice never duplicates.
+21. **Partial syncs.** A sync advances `businesses.data_complete_through` only when it finishes. The findings engine reads orders only up to that watermark, so a partial or failed sync never produces findings from incomplete data. If the owner disconnects mid-sync, the run stops at the next page, is marked cancelled, and the watermark stays where it was.
+
+## Money and math
+
+22. **Integer cents everywhere.** Money columns are `bigint` cents. TypeScript uses integer `number` cents (safe to $90 trillion). No floats touch money.
+23. **Net sales** = line gross minus line discounts minus refunds. Tax, tips and service charges are stored but never counted as revenue.
+24. **Voids.** Square orders in state `CANCELED` are stored for traceability and excluded from every calculation.
+25. **Refunds** are attributed to the original sale's line item and date. A refund issued weeks later reduces the original week's net sales for that item. Reason: findings are about what sold and at what margin. Mise does not do accounting, so refund-date reporting is not needed.
+26. **Discounts.** Line-level discounts reduce that line's net. Order-level discounts are spread across lines in proportion to gross, with the rounding remainder on the largest line, so lines always sum to the order.
+27. **Unit costs** are kept as exact integer fractions (for example 360 cents per 192 fl oz) and rounded to whole cents once, at the final figure, using round half up.
+28. **Time zone.** All local-time logic (hours, weekdays, "this week") uses the business's IANA time zone through `Intl.DateTimeFormat`, so daylight saving changes are handled. The seed spans the 1 November 2026 change, and a test checks hour bucketing across it.
+29. **"This week"** is the last complete Monday to Sunday week in the business time zone. The demo clock is fixed at Monday 30 November 2026, 8:00 am Central, so the demo looks the same every time it runs.
+
+## Findings
+
+30. **Sales per labor hour target** for overstaffing defaults to $90 and is a business setting. It is stated in the finding's assumption line.
+31. **Lapsed regulars is sales, not cost.** The brief's headline ("3 things cost you $X") sums only cost findings. Lost sales from regulars who stopped coming are shown as their own line. Adding lost revenue to lost margin would overstate the number.
+32. **Closed days.** Per-day averages count open days only (days with any completed order). A holiday closure (the seed closes on 4 July and Thanksgiving) never shows up as a loss.
+33. **Renamed items** are tracked by catalog id, so a rename does not split history. **Deleted items** keep their history and show their last known name with "(no longer on the menu)".
+34. **Promo baseline** is the same number of weeks immediately before the promo, compared per open day. Seasonal drift is a stated assumption on the finding.
+35. **Waste allowance** is 10% of purchased units (a business setting); items are flagged above 15%.
+36. **Minimum data.** Every finding states what it needs. Below that, the brief shows "Not enough data yet" with what is missing and when it will be ready, never a guess.
+37. **Confidence** is high, medium or low, from the amount of data and how stable it is, with the reason shown.
+38. **Unit conversion.** Invoice units convert to the menu's usage unit through a fixed table (case to each via pack count; fl oz, cup, quart, half gallon, gallon; oz, lb, kg, g). Volume never converts to weight. Rows that cannot convert are listed for the owner, never dropped.
+39. **Unmatched invoice rows** are listed on Connections for manual matching. Non-menu items (cleaning supplies, lids) can be marked "Not a menu item" and stop appearing.
+40. **Duplicate uploads** are blocked twice: by the file's SHA-256 and by a per-row fingerprint (supplier, invoice number, SKU, quantity, total), so the same invoice in a renamed file is also caught.
+
+## Actions and safety
+
+41. **Nothing changes without approval.** Approving a price change, schedule change or promo end records the decision and the exact instruction. Mise does not write to Square in this version, because the read-only scopes keep the risk at zero. The owner applies the change in Square. The win-back text is the one action Mise performs, and only after approval.
+42. **Win-back consent.** Texts go only to customers whose `sms_consent` is `granted` with a recorded source and date. Customers without consent, with revoked consent or with no phone number are listed with the reason they were skipped.
+43. **Opt-out.** Inbound STOP, STOPALL, UNSUBSCRIBE, END, QUIT, CANCEL or OPT OUT, in any letter case, revokes consent immediately. START restores it. Every message ends with "Reply STOP to opt out."
+44. **Quiet hours.** Texts send only between 8 am and 9 pm in the business time zone (TCPA guidance). Approvals outside that window are queued until 8 am. In demo mode the stub records the time it would have sent.
+45. **Twilio in demo mode.** With `DEMO_MODE=true`, or when Twilio variables are missing, sends are stubbed: recorded as `stubbed` and never sent. US business texting needs A2P 10DLC registration, so a missing registration is treated as "not live", never assumed.
+46. **Recovery attribution.** A customer counts as recovered only if they visit within 30 days of the message. Their recovered amount is the net sales of their orders in that window. The first message wins if several were sent. Each order can be attributed once (unique constraint), so no dollar is counted twice.
+47. **Audit log.** Every approval, send, skip, opt-out, connection change and invoice import writes who, when and what. Signed-in users can insert and read; nobody can update or delete.
+48. **Double submit.** Approval buttons disable while pending, and a unique constraint on `(business_id, finding_key)` for open actions makes a second approval a no-op.
+
+## Product and design
+
+49. **Demo identity.** In demo mode the app signs in as a fixed demo owner of Corner Table Café. A "Sample data" label is shown in the shell. In production, sign-in uses a 6-digit email code typed on the same screen (link-only verification loses signups).
+50. **No dark mode.** The brief locks a light linen palette with slate panels. A half-built dark mode is a tell, so the app declares `color-scheme: light` and ships one designed theme.
+51. **Accent budget.** Forest appears on at most three elements per screen: the logo mark, the one primary button and the active navigation item. In-list links use ink with an underline.
+52. **Planned integrations** (QuickBooks, Toast, Shopify, Stripe, PostHog, Sentry) exist only as code seams. The UI shows no entry point for anything not built.
+53. **Type scale.** 13, 16, 20, 32 and 56 px. Body never goes below 16px.
+54. **Charts** follow the dataviz skill: thin marks, one series in forest, comparison in muted, a legend when there are two series, direct labels on the key value, no dual axes, tooltips that are never the only way to read a value (the table under each chart has every number). The categorical lightness and chroma checks fail for the locked palette (forest is dark and low-chroma). This is accepted because charts never show more than two series, and identity is always carried by labels and mark type as well as color. CVD and normal-vision separation both pass.
+55. **Legal pages.** Privacy and Terms describe what this build actually does with data. They need review by a lawyer before real customers use Mise. COPPA does not apply: Mise is for business owners and collects no ages.
+56. **Accounts for services.** The Anthropic API, Square, Twilio and Stripe require the account holder to be 18 or older, so a parent may need to create those accounts.
+
+## Logic rules that do not fully apply yet
+
+- **Several locations:** the engine computes labor and waste per location and supplier cost per business, and a test covers a two-location business. The demo café has one location.
+- **Email brief:** built behind `RESEND_API_KEY`; the domain and sender (`BRIEF_FROM_EMAIL`) must be verified in Resend before real sends.
+- **Stripe, PostHog, Sentry, QuickBooks, Toast, Shopify:** not built, by instruction. The `Connector` interface and env validation leave seams for them.
