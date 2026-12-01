@@ -116,3 +116,17 @@ export function formatRange(start: string, end: string): string {
   const e = sameMonth ? String(Number(end.slice(8, 10))) : formatDate(end);
   return `${s} to ${e}`;
 }
+
+/** "Today, 3:00 am", "Yesterday, 4:10 pm" or "Nov 28, 4:00 pm", in the business time zone. */
+export function formatWhen(instant: Date, tz: string, now: Date): string {
+  const p = localParts(instant, tz);
+  const today = localParts(now, tz).date;
+  const time = `${((p.hour + 11) % 12) + 1}:${String(p.minute).padStart(2, "0")} ${p.hour < 12 ? "am" : "pm"}`;
+  if (p.date === today) return `Today, ${time}`;
+  if (p.date === addDays(today, -1)) return `Yesterday, ${time}`;
+  return `${formatDate(p.date)}, ${time}`;
+}
+
+export function hoursBetween(a: Date, b: Date): number {
+  return Math.floor(Math.abs(b.getTime() - a.getTime()) / 3600_000);
+}

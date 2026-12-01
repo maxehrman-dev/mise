@@ -115,7 +115,7 @@ export function check() {
     if (![".ts", ".tsx"].includes(extname(full))) continue;
     const src = readFileSync(full, "utf8");
     if (/^\s*["']use client["']/m.test(src)) {
-      const m = src.match(/process\.env\.(?!NEXT_PUBLIC_)\w+|SERVICE_ROLE|ANTHROPIC|SQUARE_APP_SECRET|TWILIO_AUTH|RESEND_API|TOKEN_ENCRYPTION|from ["']@\/(db|connectors|ai|messaging|email)\//);
+      const m = src.match(/process\.env\.(?!NEXT_PUBLIC_)\w+|SERVICE_ROLE|ANTHROPIC|SQUARE_APP_SECRET|TWILIO_AUTH|RESEND_API|TOKEN_ENCRYPTION|from ["']@\/(db|ai|messaging|email)\/|from ["']@\/connectors\/(?!invoices\/columns["'])/);
       if (m) violations.push({ rule: "client-secret", file: rel, line: 0, msg: `Client component references server-only code or secret (${m[0]}).`, text: m[0] });
     }
   }

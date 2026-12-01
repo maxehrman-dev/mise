@@ -1,0 +1,112 @@
+"use client";
+import { useState, useTransition } from "react";
+import { FIELD_LABELS, guessColumnMap, parseCsv, type ColumnMap } from "@/connectors/invoices/columns";
+import { uploadInvoices, type UploadState } from "./actions";
+
+const REQUIRED: (keyof ColumnMap)[] = ["invoiceNumber", "invoiceDate", "sku", "description", "quantity"];
+const OPTIONAL: (keyof ColumnMap)[] = ["unit", "packCount", "packSize", "packUnit", "lineTotal", "unitPrice"];
+const MAX_BYTES = 2 * 1024 * 1024;
+
+export function InvoiceUpload({ suppliers, primary }: { suppliers: string[]; primary: boolean }) {
+  const [file, setFile] = useState<{ name: string; text: string; headers: string[]; preview: Record<string, string>[] } | null>(null);
+  const [supplier, setSupplier] = useState("");
+  const [map, setMap] = useState<Partial<ColumnMap>>({});
+  const [fileError, setFileError] = useState<string | null>(null);
+  const [result, setResult] = useState<UploadState>({ kind: "idle" });
+  const [pending, start] = useTransition();
+
+  async function choose(f: File | undefined) {
+    setResult({ kind: "idle" });
+    setFileError(null);
+    setFile(null);
+    if (!f) return;
+    if (f.size > MAX_BYTES) { setFileError("This file is larger than 2 MB. Split it by month and upload each part."); return; }
+    const text = await f.text();
+    const { headers, rows } = parseCsv(text);
+    if (headers.length < 3 || rows.length === 0) { setFileError("This does not look like a CSV with a header row. Export the invoice as CSV and try again."); return; }
+    setFile({ name: f.name, text, headers, preview: rows.slice(0, 3) });
+    setMap(guessColumnMap(headers));
+  }
+
+  const missing = REQUIRED.filter((k) => !map[k]).concat(map.lineTotal || map.unitPrice ? [] : ["lineTotal"]);
+  const canImport = Boolean(file && supplier.trim() && missing.length === 0) && !pending;
+
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!file || !canImport) return;
+        start(async () => setResult(await uploadInvoices({ supplierName: supplier, fileName: file.name, text: file.text, map })));
+      }}
+    >
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="supplier">Supplier</label>
+          <input id="supplier" className="input" list="supplier-names" value={supplier} onChange={(e) => setSupplier(e.target.value)} autoComplete="off" placeholder="Larkspur Bakery" />
+          <datalist id="supplier-names">{suppliers.map((s) => <option key={s} value={s} />)}</datalist>
+        </div>
+        <div className="field">
+          <span className="label" id="invoice-file-label">Invoice file (CSV, up to 2 MB)</span>
+          <div className="file-pick">
+            <input id="invoice-file" type="file" accept=".csv,text/csv" aria-labelledby="invoice-file-label" onChange={(e) => choose(e.target.files?.[0])} />
+            <label htmlFor="invoice-file" className="btn btn-secondary">Choose a CSV file</label>
+            <span className="small muted">{file ? file.name : "No file chosen"}</span>
+          </div>
+          {fileError ? <span className="field-error" role="alert">{fileError}</span> : null}
+        </div>
+      </div>
+
+      {file ? (
+        <div className="stack">
+          <p className="small muted">Match each Mise field to a column in {file.name}. Mise guessed where it could.</p>
+          <div className="form-grid">
+            {[...REQUIRED, ...OPTIONAL].map((k) => (
+              <div className="field" key={k}>
+                <label htmlFor={`col-${k}`}>{FIELD_LABELS[k]}{REQUIRED.includes(k) ? "" : " (if the file has it)"}</label>
+                <select id={`col-${k}`} className="select" value={map[k] ?? ""} onChange={(e) => setMap({ ...map, [k]: e.target.value || undefined })}>
+                  <option value="">Not in this file</option>
+                  {file.headers.map((h) => <option key={h} value={h}>{h}</option>)}
+                </select>
+              </div>
+            ))}
+          </div>
+          <div className="table-wrap">
+            <table className="table">
+              <caption className="visually-hidden">First rows of {file.name}</caption>
+              <thead><tr>{file.headers.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+              <tbody>{file.preview.map((r, i) => <tr key={i}>{file.headers.map((h) => <td key={h}>{r[h]}</td>)}</tr>)}</tbody>
+            </table>
+          </div>
+          {missing.length ? <p className="small muted">Still needed: {missing.map((k) => FIELD_LABELS[k as keyof ColumnMap]).join(", ")}.</p> : null}
+        </div>
+      ) : null}
+
+      <div className="row">
+        <button className={`btn ${primary ? "btn-primary" : "btn-secondary"}`} type="submit" disabled={!canImport} aria-disabled={!canImport}>
+          {pending ? "Importing invoices..." : "Import invoices"}
+        </button>
+      </div>
+
+      <div aria-live="polite">
+        {result.kind === "imported" ? (
+          <div className="notice">
+            <span className="strong">Imported {result.imported} invoice {result.imported === 1 ? "line" : "lines"}.</span>
+            {result.skipped ? <span className="small">{result.skipped} {result.skipped === 1 ? "line was" : "lines were"} already imported from another file and skipped.</span> : null}
+            {result.unmatched ? <span className="small">{result.unmatched} {result.unmatched === 1 ? "item needs" : "items need"} matching to your menu below.</span> : null}
+          </div>
+        ) : null}
+        {result.kind === "duplicate" ? (
+          <div className="notice"><span className="strong">This file was already imported as {result.fileName}.</span><span className="small">Nothing was added twice.</span></div>
+        ) : null}
+        {result.kind === "invalid" ? (
+          <div className="notice notice-bad">
+            <span className="strong">Nothing was imported. Fix these rows and upload the file again.</span>
+            <ul className="small">{result.errors.map((e, i) => <li key={i}>Row {e.rowNumber}: {e.field} {e.message}</li>)}</ul>
+          </div>
+        ) : null}
+        {result.kind === "error" ? <div className="notice notice-bad"><span className="strong">{result.message}</span></div> : null}
+      </div>
+    </form>
+  );
+}

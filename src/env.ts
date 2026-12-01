@@ -57,7 +57,9 @@ export class EnvError extends Error {
 }
 
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  const parsed = schema.safeParse(source);
+  // On Vercel, fall back to the project's production URL when APP_URL is not set.
+  const vercelUrl = source.VERCEL_PROJECT_PRODUCTION_URL ? `https://${source.VERCEL_PROJECT_PRODUCTION_URL}` : undefined;
+  const parsed = schema.safeParse({ ...source, APP_URL: source.APP_URL || vercelUrl });
   if (!parsed.success) {
     const names = parsed.error.issues.map((i) => i.path.join("."));
     throw new EnvError(names, `Mise cannot start. Invalid environment variable(s): ${names.join(", ")}.`);
