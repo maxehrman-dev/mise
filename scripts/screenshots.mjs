@@ -5,8 +5,17 @@ import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3000";
-const PAGES = (process.env.PAGES ?? "/connections,/login,/does-not-exist").split(",");
-const VIEWPORTS = [{ name: "desktop", width: 1440, height: 1000 }, { name: "mobile", width: 390, height: 844 }];
+const PAGES = (process.env.PAGES ?? "/,/money,/connections,/onboarding,/login,/does-not-exist").split(",");
+{
+  // Add every finding page linked from the brief.
+  const b = await chromium.launch();
+  const p = await b.newPage();
+  await p.goto(BASE + "/", { waitUntil: "networkidle" });
+  const links = await p.$$eval("a.leak", (as) => as.map((a) => new URL(a.href).pathname));
+  await b.close();
+  PAGES.splice(1, 0, ...[...new Set(links)]);
+}
+const VIEWPORTS = [{ name: "desktop", width: 1280, height: 900 }, { name: "mobile", width: 390, height: 844 }];
 const BANNED = /—|\b(unlock\w*|supercharg\w*|seamless\w*|revolutioni[sz]\w*|ai-powered|lorem|ipsum|coming soon)\b/i;
 const FAMILIES = ["Newsreader", "IBM Plex Sans"];
 
@@ -25,7 +34,7 @@ for (const vp of VIEWPORTS) {
     page.on("request", (r) => { if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) fontHosts.push(r.url()); });
     await page.goto(BASE + path, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
-    const slug = path.replace(/\W+/g, "-").replace(/^-|-$/g, "") || "home";
+    const slug = path.replace(/\W+/g, "-").replace(/^-|-$/g, "") || "brief";
     await page.screenshot({ path: `screenshots/${slug}-${vp.name}.png`, fullPage: true });
 
     const r = await page.evaluate(({ BANNED_SRC, FAMILIES, mobile }) => {

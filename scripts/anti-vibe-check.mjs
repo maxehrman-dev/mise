@@ -67,7 +67,7 @@ const RULES = [
     const m = l.match(/(border-radius|borderRadius)\s*:\s*([^;,}]+)/);
     if (!m) return null;
     const v = m[2].trim().replace(/['"]/g, "");
-    return /^(var\(--radius\)|0|0px)$/.test(v) ? null : `Radius "${v}". One radius for the whole app: var(--radius).`;
+    return /^(var\(--radius\)|0|0px|\$\{radius)$/.test(v) ? null : `Radius "${v}". One radius for the whole app: var(--radius).`;
   }],
   ["font-size", (f, e) => CODE_EXT.has(e) && !TOKEN_FILES.has(f), (l) => {
     const m = l.match(/(font-size|fontSize)\s*:\s*([^;,}]+)/);

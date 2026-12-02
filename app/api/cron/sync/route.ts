@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { squareConnector } from "@/connectors/square/connector";
 import { attributeRecoveries } from "@/actions/attribution";
 import { log } from "@/lib/log";
+import { flushQueued } from "@/actions/queue";
+import { sendSms } from "@/messaging/sms";
 
 export const maxDuration = 300;
 
@@ -26,6 +28,7 @@ export async function GET(req: Request) {
     results[c.business_id] = r.status;
     await d.tx((sql) => attributeRecoveries(sql, c.business_id, now));
   }
-  log.info("cron.sync", { businesses: conns.length });
+  const flushed = await flushQueued(d, now, sendSms);
+  log.info("cron.sync", { businesses: conns.length, flushed });
   return NextResponse.json({ ok: true, results });
 }

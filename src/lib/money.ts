@@ -63,3 +63,8 @@ export function sum(values: Iterable<number>): number {
   for (const v of values) t += v;
   return t;
 }
+
+/** Whole dollars for headline figures ("$619"). Exact cents stay on detail screens. */
+export function formatWhole(cents: Cents): string {
+  return formatMoney(Math.round(cents / 100) * 100, { cents: false });
+}

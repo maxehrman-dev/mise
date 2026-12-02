@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { env } from "@/env";
 import { db } from "@/db";
@@ -18,6 +19,9 @@ export interface Session {
 }
 
 export async function getSession(): Promise<Session | null> {
+  // Every signed-in page is rendered per request. Without this, demo mode reads no
+  // cookies and Next.js would pre-render pages at build time with frozen data.
+  await connection();
   const e = env();
   let userId: string | null = null;
   if (e.DEMO_MODE) {

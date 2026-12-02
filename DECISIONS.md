@@ -79,6 +79,15 @@ Every ambiguity found in the build brief, the decision made, and why. Where a lo
 55. **Legal pages.** Privacy and Terms describe what this build actually does with data. They need review by a lawyer before real customers use Mise. COPPA does not apply: Mise is for business owners and collects no ages.
 56. **Accounts for services.** The Anthropic API, Square, Twilio and Stripe require the account holder to be 18 or older, so a parent may need to create those accounts.
 
+## From the anti-vibe-check audit
+
+57. **Signed-in pages render per request.** `getSession` calls `connection()`, because in demo mode no cookie is read and Next.js would otherwise pre-render the brief once at build time.
+58. **Finding keys are stable.** They use names and codes (supplier name plus item code), never database-generated ids, so a finding's URL survives a reseed or resync.
+59. **A finding that disappears after its fix was approved** shows its approved status, not a 404. Lapsed regulars stay in the finding after they are texted and are only left out of the send list.
+60. **Every client action shows a plain error when the network fails**, saying nothing was saved.
+61. **Not-found finding URLs render the designed 404 page with HTTP status 200.** The loading screen streams first, so the status cannot change. Next.js adds `noindex`, and Mise is a private app, so this is accepted.
+62. **The weekly brief email needs a one-click unsubscribe link and the business's postal address before it is turned on** (CAN-SPAM). It stays off until then.
+
 ## Logic rules that do not fully apply yet
 
 - **Several locations:** the engine computes labor and waste per location and supplier cost per business, and a test covers a two-location business. The demo café has one location.

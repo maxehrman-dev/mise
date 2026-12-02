@@ -95,7 +95,7 @@ describe("the five planted problems", () => {
     const f = find("lapsed_regulars");
     expect(f.impactKind).toBe("sales");
     expect(f.impactCents).toBe(57384);
-    expect(new Set(f.payload!.customerIds as string[])).toEqual(new Set(g.facts.lapsedCustomerIds));
+    expect(new Set(f.payload!.allCustomerIds as string[])).toEqual(new Set(g.facts.lapsedCustomerIds));
     // Independent: each one's spend in the 8 weeks up to their last visit, divided by 8.
     let total = 0;
     for (const id of g.facts.lapsedCustomerIds) {

@@ -95,7 +95,7 @@ export function supplierCost(ctx: Ctx): FindingResult {
     const points = costs.map((x) => ({ date: formatDate(x.l.date), costPerItem: Math.round(toNumber(mul(usageQ, x.u.cost)) * 100) / 100 }));
 
     candidates.push({
-      key: `supplier_cost:${m.supplierId}:${m.sku}`,
+      key: `supplier_cost:${lines[0]!.supplier.toLowerCase()}:${m.sku}`,
       type,
       title: `${supplier} raised ${ingredient.toLowerCase()} ${pct}% in ${formatDate(changeDate, { month: "long" })}. The ${item} price did not change.`,
       impactCents: weekly,

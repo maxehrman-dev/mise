@@ -38,3 +38,6 @@ export const font = {
   serif: "'Newsreader Variable', 'Newsreader', Georgia, serif",
   sans: "'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif",
 } as const;
+
+/** For contexts without CSS variables (email). Must match --radius in tokens.css. */
+export const radius = "8px";

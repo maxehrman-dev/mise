@@ -24,6 +24,8 @@ const securityHeaders = [
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // Do not write AGENTS.md into the repo during `next dev`.
+  agentRules: false,
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
   serverExternalPackages: ["@electric-sql/pglite", "postgres", "square", "twilio"],

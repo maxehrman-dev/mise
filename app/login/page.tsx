@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { env } from "@/env";
 import { getSession, safeNext } from "@/auth/session";
@@ -19,6 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <p className="lede">We email you a 6-digit code. No password to remember.</p>
       </header>
       <SignInForm url={e.NEXT_PUBLIC_SUPABASE_URL ?? ""} anonKey={e.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? ""} next={safeNext(next)} />
+      <p className="small muted foot-links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></p>
     </main>
   );
 }

@@ -70,7 +70,14 @@ export async function saveMatch(input: unknown): Promise<MatchState> {
   const usageMilli = m.kind === "ingredient" ? Math.round(Number(m.amount) * 1000) : null;
   if (m.kind === "ingredient" && (!usageMilli || usageMilli <= 0)) return { ok: false, message: "Enter how much goes into one item." };
   const d = await db();
-  await d.asUser(session.userId, async (sql) => {
+  const ok = await d.asUser(session.userId, async (sql) => {
+    // Row-level security hides other businesses' rows, so these return nothing for a foreign id.
+    const [sup] = await sql.query(`select 1 from suppliers where id = $1 and business_id = $2`, [m.supplierId, session.businessId]);
+    if (!sup) return false;
+    if (m.kind !== "not_menu") {
+      const [item] = await sql.query(`select 1 from catalog_items where id = $1 and business_id = $2`, [m.itemId, session.businessId]);
+      if (!item) return false;
+    }
     await sql.query(
       `insert into ingredient_mappings(business_id, supplier_id, supplier_sku, kind, catalog_item_id, usage_milli, usage_unit, perishable, created_by)
        values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
@@ -78,7 +85,9 @@ export async function saveMatch(input: unknown): Promise<MatchState> {
         m.kind === "finished_good" ? m.perishable : false, session.userId]);
     await sql.query(`insert into audit_log(business_id, actor_kind, actor_id, event, details) values ($1,'user',$2,'invoices.matched',$3)`,
       [session.businessId, session.userId, JSON.stringify({ sku: m.sku, kind: m.kind })]);
+    return true;
   });
+  if (!ok) return { ok: false, message: "That supplier or menu item is not in your business. Reload the page and try again." };
   revalidatePath("/", "layout");
   return { ok: true };
 }

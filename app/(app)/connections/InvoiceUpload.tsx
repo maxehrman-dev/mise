@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { FIELD_LABELS, guessColumnMap, parseCsv, type ColumnMap } from "@/connectors/invoices/columns";
 import { uploadInvoices, type UploadState } from "./actions";
+import { safeAction } from "@/ui/safeAction";
 
 const REQUIRED: (keyof ColumnMap)[] = ["invoiceNumber", "invoiceDate", "sku", "description", "quantity"];
 const OPTIONAL: (keyof ColumnMap)[] = ["unit", "packCount", "packSize", "packUnit", "lineTotal", "unitPrice"];
@@ -37,7 +38,7 @@ export function InvoiceUpload({ suppliers, primary }: { suppliers: string[]; pri
       onSubmit={(e) => {
         e.preventDefault();
         if (!file || !canImport) return;
-        start(async () => setResult(await uploadInvoices({ supplierName: supplier, fileName: file.name, text: file.text, map })));
+        start(async () => setResult(await safeAction(() => uploadInvoices({ supplierName: supplier, fileName: file.name, text: file.text, map }), (message) => ({ kind: "error", message }))));
       }}
     >
       <div className="form-grid">
@@ -105,7 +106,7 @@ export function InvoiceUpload({ suppliers, primary }: { suppliers: string[]; pri
             <ul className="small">{result.errors.map((e, i) => <li key={i}>Row {e.rowNumber}: {e.field} {e.message}</li>)}</ul>
           </div>
         ) : null}
-        {result.kind === "error" ? <div className="notice notice-bad"><span className="strong">{result.message}</span></div> : null}
+        {result.kind === "error" ? <div className="notice notice-bad" role="alert"><span className="strong">{result.message}</span></div> : null}
       </div>
     </form>
   );

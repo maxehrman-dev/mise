@@ -41,9 +41,6 @@ export function lapsedRegulars(ctx: Ctx): FindingResult {
     if (weeks.size < 6) continue;
     const last = [...v.dates].sort().at(-1)!;
     if (last >= refEnd) continue;
-    // Already sent a win-back in the last 30 days: that customer is waiting, not new.
-    const sent = ds.winbackCustomers.get(id);
-    if (sent && localParts(sent, ds.timezone).date >= addDays(today, -30)) continue;
     const from = addDays(last, -55);
     let spend = 0, visits = 0;
     for (const [d, c] of v.spendByDate) if (d >= from && d <= last) { spend += c; visits++; }
@@ -53,7 +50,11 @@ export function lapsedRegulars(ctx: Ctx): FindingResult {
 
   lapsed.sort((a, b) => b.last.localeCompare(a.last));
   const weekly = round(lapsed.reduce((s, x) => add(s, x.weeklySpend), q(0)));
-  const canText = lapsed.filter((x) => { const c = ds.customers.get(x.id); return c?.phone && c.consent === "granted"; }).length;
+  // Customers already sent a win-back in the last 30 days stay in the finding but are not texted again.
+  const textedRecently = (id: string) => { const t = ds.winbackCustomers.get(id); return Boolean(t && localParts(t, ds.timezone).date >= addDays(today, -30)); };
+  const toText = lapsed.filter((x) => !textedRecently(x.id));
+  const canText = toText.filter((x) => { const c = ds.customers.get(x.id); return c?.phone && c.consent === "granted"; }).length;
+  const waiting = lapsed.length - toText.length;
 
   // Chart: weekly visits by these customers over the last 16 weeks.
   const ids = new Set(lapsed.map((x) => x.id));
@@ -66,7 +67,7 @@ export function lapsedRegulars(ctx: Ctx): FindingResult {
     const c = ds.customers.get(x.id)!;
     return {
       customer: c.name, lastVisit: x.last, visitsPerWeek: x.visitsPerWeek, weeklySpend: round(x.weeklySpend),
-      canText: !c.phone ? "No phone number" : c.consent === "granted" ? "Yes" : c.consent === "revoked" ? "Opted out" : "Never opted in",
+      canText: textedRecently(x.id) ? "Texted, waiting" : !c.phone ? "No phone" : c.consent === "granted" ? "Agreed" : c.consent === "revoked" ? "Opted out" : "Not asked",
     };
   });
 
@@ -83,11 +84,11 @@ export function lapsedRegulars(ctx: Ctx): FindingResult {
       assumption: "Assumes they would spend what they spent before. Some may have moved away.",
       facts: {
         lapsed_regulars: lapsed.length, weekly_sales_at_risk: formatMoney(weekly), can_be_texted: canText,
-        cannot_be_texted: lapsed.length - canText, last_visits_between: `${formatDate(lapsed.at(-1)!.last)} and ${formatDate(lapsed[0]!.last)}`,
+        cannot_be_texted: toText.length - canText, already_texted: waiting, last_visits_between: `${formatDate(lapsed.at(-1)!.last)} and ${formatDate(lapsed[0]!.last)}`,
       },
       fix: {
         kind: "winback",
-        label: `Text ${canText} regulars a welcome-back offer`,
+        label: waiting && !toText.length ? `Wait for the ${waiting} regulars you texted` : `Text ${canText} regulars a welcome-back offer`,
         detail: `Mise drafts a short, personal text. You edit and approve it. Only customers who agreed to texts get one; a customer counts as back only if they visit within 30 days.`,
         savesCents: weekly,
       },
@@ -98,14 +99,14 @@ export function lapsedRegulars(ctx: Ctx): FindingResult {
       },
       evidence: [{
         title: "Regulars who stopped coming",
-        columns: [{ key: "customer", label: "Customer" }, { key: "lastVisit", label: "Last visit" }, { key: "visitsPerWeek", label: "Visits a week before", numeric: true },
-          { key: "weeklySpend", label: "Spend a week before", numeric: true, money: true }, { key: "canText", label: "Can be texted" }],
+        columns: [{ key: "customer", label: "Customer" }, { key: "lastVisit", label: "Last visit" }, { key: "visitsPerWeek", label: "Weekly visits", numeric: true },
+          { key: "weeklySpend", label: "Weekly spend", numeric: true, money: true }, { key: "canText", label: "Texts" }],
         rows,
         sourceCount: lapsed.reduce((s, x) => s + byCustomer.get(x.id)!.dates.size, 0),
-        sourceLabel: `${lapsed.reduce((s, x) => s + byCustomer.get(x.id)!.dates.size, 0)} visits by ${lapsed.length} customers`,
+        sourceLabel: `${lapsed.reduce((s, x) => s + byCustomer.get(x.id)!.dates.size, 0).toLocaleString("en-US")} visits by ${lapsed.length} customers, before they stopped`,
         sourceIds: { table: "customers", ids: lapsed.map((x) => x.id) },
       }],
-      payload: { customerIds: lapsed.map((x) => x.id) },
+      payload: { customerIds: toText.map((x) => x.id), allCustomerIds: lapsed.map((x) => x.id), waiting },
     },
   };
 }

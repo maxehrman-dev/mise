@@ -3,7 +3,7 @@
 
 const NUMBER = /\$?\d[\d,]*(?:\.\d+)?%?/g;
 const SPELLED = /\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|half|double|twice|triple|dozen|percent)\b/i;
-const BANNED = /—|\b(unlock\w*|supercharg\w*|seamless\w*|revolutioni[sz]\w*|ai-powered|leverage|synergy)\b/i;
+const BANNED = /\u2014|\b(unlock\w*|supercharg\w*|seamless\w*|revolutioni[sz]\w*|ai-powered|leverage|synergy)\b/i; // anti-vibe-ignore: this pattern detects banned wording
 
 export function numbersIn(text: string): string[] {
   return (text.match(NUMBER) ?? []).map((t) => t.replace(/[$,]/g, "")).map((t) => (t.endsWith("%") ? t : String(Number(t))));

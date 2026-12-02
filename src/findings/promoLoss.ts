@@ -1,5 +1,5 @@
 import { formatMoney, formatPercent } from "@/lib/money";
-import { addDays, daysBetween, formatDate, formatRange } from "@/lib/time";
+import { addDays, daysBetween, formatDate, formatRange, weekStart } from "@/lib/time";
 import type { Ctx } from "./context";
 import { netCents, netUnits, type Line } from "./dataset";
 import { finishedGoodCost } from "./costs";
@@ -72,6 +72,11 @@ export function promoLoss(ctx: Ctx): FindingResult {
     const marginPctB = toNumber(mb.margin) / mb.revenue;
     const marginPctP = toNumber(mp.margin) / mp.revenue;
     const category = [...new Set(P.map((l) => l.category))].join(" and ").toLowerCase();
+    const weeklyMargins: Array<{ week: string; margin: number; promo: number }> = [];
+    for (let w = weekStart(baseStart); w <= ctx.end; w = addDays(w, 7)) {
+      const m = margin(inPeriod(w, addDays(w, 6)));
+      weeklyMargins.push({ week: formatDate(w), margin: round(m.margin), promo: w >= weekStart(start) ? 1 : 0 });
+    }
 
     out.push({
       key: `promo_loss:${name}:${start}`,
@@ -98,13 +103,10 @@ export function promoLoss(ctx: Ctx): FindingResult {
         savesCents: weekly,
       },
       chart: {
-        kind: "bar", title: `${category[0]!.toUpperCase()}${category.slice(1)}: gross margin per day`, unit: "cents", x: "period",
-        series: [{ key: "margin", label: "Gross margin per day", role: "primary" }],
-        points: [
-          { period: `Before (${formatRange(baseStart, baseEnd)})`, margin: round(perDayB), units: Math.round(mb.units / openB) },
-          { period: `During (${formatRange(start, ctx.end)})`, margin: round(perDayP), units: Math.round(mp.units / openP) },
-        ],
-        highlight: [`During (${formatRange(start, ctx.end)})`],
+        kind: "bar", title: `${category[0]!.toUpperCase()}${category.slice(1)}: gross margin by week`, unit: "cents", x: "week",
+        series: [{ key: "margin", label: "Gross margin", role: "primary" }],
+        points: weeklyMargins,
+        highlight: weeklyMargins.filter((w) => w.promo === 1).map((w) => String(w.week)),
       },
       evidence: [{
         title: "Before and during the promo",

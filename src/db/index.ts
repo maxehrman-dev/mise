@@ -1,6 +1,7 @@
 import "server-only";
 import { join } from "node:path";
 import { env } from "@/env";
+import { log } from "@/lib/log";
 import { createPgliteDb, createPostgresDb, migrate, type Db } from "./client";
 
 // One database per server process. Kept on globalThis so dev hot reloads reuse it.
@@ -15,6 +16,7 @@ export function db(): Promise<Db> {
       const d = await createPgliteDb(dir);
       await migrate(d);
       const [has] = await d.query<{ n: number }>(`select count(*)::int as n from businesses`);
+      log.info("db.open", { pid: process.pid, dir, businesses: has?.n ?? 0 });
       if (!has?.n) {
         const { writeSeed } = await import("@/seed/write");
         await writeSeed(d);

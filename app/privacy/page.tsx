@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { BrandMark } from "@/ui/BrandMark";
+
+export const metadata: Metadata = { title: "Privacy" };
+
+// Describes what this build actually does with data. Needs review by a lawyer before real customers use Mise.
+export default function Privacy() {
+  return (
+    <main className="main stack-lg legal">
+      <Link href="/" className="brand"><BrandMark />Mise</Link>
+      <header className="page-head"><h1>Privacy</h1><p className="lede">What Mise collects, why, and what it never does.</p></header>
+      <section className="stack">
+        <h2>What Mise reads</h2>
+        <p>With your permission, Mise reads your Square orders, menu items, customers and staff hours, and the supplier invoices you upload. It uses them only to calculate the findings in your brief.</p>
+        <h2>What Mise never does</h2>
+        <p>Mise never changes anything in Square. It never texts a customer without your approval, and only texts customers who agreed to receive texts. Your data is never used to train AI models.</p>
+        <h2>AI explanations</h2>
+        <p>To write a short explanation of a finding, Mise sends the finding&apos;s calculated numbers to Anthropic&apos;s API. It does not send customer names, phone numbers or raw sales rows.</p>
+        <h2>Where data lives</h2>
+        <p>Data is stored in a database where each business can only read its own rows. Square access tokens are encrypted. You can disconnect Square at any time from Connections.</p>
+        <h2>Questions</h2>
+        <p>Reply to any email from Mise, and a person will answer.</p>
+      </section>
+    </main>
+  );
+}

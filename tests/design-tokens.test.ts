@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { color, cssVar } from "../src/design/tokens";
+import { color, cssVar, radius } from "../src/design/tokens";
 
 function luminance(hex: string): number {
   const n = hex.replace("#", "");
@@ -27,6 +27,7 @@ describe("design tokens", () => {
     const css = readFileSync(new URL("../src/design/tokens.css", import.meta.url), "utf8");
     expect(css.match(/--text-[a-z]+:/g)?.length).toBeLessThanOrEqual(5);
     expect(css.match(/--radius[\w-]*:/g)?.length).toBe(1);
+    expect(css).toContain(`--radius: ${radius};`);
   });
 
   // Every pairing the UI uses. Text needs 4.5:1, UI elements and icons 3:1.

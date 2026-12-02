@@ -1,6 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { saveMatch, type MatchState } from "./actions";
+import { safeAction } from "@/ui/safeAction";
 
 export interface MenuOption { id: string; name: string }
 type Kind = "ingredient" | "finished_good" | "not_menu";
@@ -29,10 +30,10 @@ export function MatchRow({ supplierId, sku, description, supplierName, lines, me
         className="stack"
         onSubmit={(e) => {
           e.preventDefault();
-          start(async () => setState(await saveMatch(
+          start(async () => setState(await safeAction(() => saveMatch(
             kind === "not_menu" ? { kind, supplierId, sku }
               : kind === "finished_good" ? { kind, supplierId, sku, itemId, perishable }
-                : { kind, supplierId, sku, itemId, amount, unit })));
+                : { kind, supplierId, sku, itemId, amount, unit }), (message) => ({ ok: false, message }))));
         }}
       >
         <div className="form-grid">

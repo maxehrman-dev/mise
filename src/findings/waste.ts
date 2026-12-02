@@ -54,7 +54,7 @@ export function waste(ctx: Ctx): FindingResult {
     for (const l of soldLines) { const x = weeks.get(weekStart(l.date)); if (x) x.sold += netUnits(l); }
 
     out.push({
-      key: `waste:${m.supplierId}:${m.sku}`,
+      key: `waste:${bought[0]!.supplier.toLowerCase()}:${m.sku}`,
       type,
       title: `You buy ${perDayBought} ${item.toLowerCase()}s a day and sell about ${Math.round(perDaySold)}. ${formatPercent(wasted / purchased)} go in the bin.`,
       impactCents: weekly,
