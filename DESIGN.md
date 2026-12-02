@@ -26,7 +26,7 @@ Read before building or changing any screen. `src/design/tokens.css` is the sour
 | `--loss` | #B5462C | money lost, always with a − sign |
 | `--loss-on-slate` | #F2A38F | money lost on the slate panel |
 
-- Logo mark: an even M (mirrored peaks, legs and valley) drawn as a trend line, about 34 by 29, one forest stroke whose last rise continues well past the right peak into an arrow (the arrow runs about half the height of the M). No tile in the app; the favicon puts it in linen on a forest tile.
+- Logo mark: an even M (mirrored peaks, legs and valley) drawn as a trend line, about 34 by 29, in one forest stroke. The last rise continues well past the right peak into an arrow. The M (what happened) is solid and the arrow (the forecast) is the same color at 55% opacity, the way a chart draws a projection, so the mark says "forecast", not "guaranteed growth". A range fan around the arrow was tried and dropped: at logo sizes it reads as a smudge. No tile in the app; the favicon puts it in linen on a forest tile.
 - At most 3 forest elements per screen: logo mark, the one primary button, the active nav item. Links inside content are ink with an underline.
 - On slate panels the primary button is linen with slate text (`btn-light`), so it still reads as the one primary.
 - Gain and loss never rely on color alone: they always carry a sign and a word ("lost", "recovered").

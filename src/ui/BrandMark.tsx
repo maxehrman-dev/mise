@@ -1,6 +1,7 @@
 /**
- * Mise mark: an even M drawn as a trend line. The last rise keeps going well
- * past the right peak into an arrow, the week ahead. `size` is its height.
+ * Mise mark: an even M drawn as a trend line, then the forecast. The M (what
+ * already happened) is solid; the arrow past the right peak (the week ahead)
+ * is lighter, the way charts draw a projection. `size` is its height.
  * Inherits color from .brand-mark.
  */
 const W = 33.6;
@@ -14,8 +15,10 @@ export function BrandMark({ size = 24 }: { size?: number }) {
     <svg className="brand-mark" height={size} width={Math.round((size * W) / H)} viewBox={`0 0 ${W} ${H}`} aria-hidden="true"
       fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinejoin="round" strokeLinecap="round">
       <path d={M} />
-      <path d={SHAFT} />
-      <path d={HEAD} fill="currentColor" strokeWidth="1" />
+      <g opacity="0.55">
+        <path d={SHAFT} strokeLinecap="butt" />
+        <path d={HEAD} fill="currentColor" strokeWidth="1" />
+      </g>
     </svg>
   );
 }
