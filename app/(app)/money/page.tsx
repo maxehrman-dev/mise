@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { findingId } from "@/brief/service";
 import { formatMoney, formatWhole } from "@/lib/money";
 import { formatDate, formatWhen, localParts, zonedTime } from "@/lib/time";
+import { DownloadIcon } from "@/ui/Icons";
 
 export const metadata: Metadata = { title: "Money recovered" };
 
@@ -44,9 +45,12 @@ export default async function MoneyPage() {
   const DAY = 86_400_000;
   return (
     <div className="stack-lg">
-      <header className="page-head">
-        <h1>Money recovered</h1>
-        <p className="lede">What the fixes you approved brought back, counted only when Mise can show it.</p>
+      <header className="title-bar">
+        <div className="stack-tight">
+          <h1>Money recovered</h1>
+          <p className="lede">What the fixes you approved brought back, counted only when Mise can show it.</p>
+        </div>
+        <a className="btn btn-secondary" href="/export/money.xlsx" download><DownloadIcon />Download for Excel</a>
       </header>
 
       <section className="recovered" aria-label={`Recovered in ${monthName}`}>
@@ -72,12 +76,13 @@ export default async function MoneyPage() {
                   const status = a.kind === "winback"
                     ? a.queued ? `${a.queued} texts scheduled for 8:00 am`
                       : `${a.back} of ${a.texted} texted came back${days < 30 ? `, ${30 - days} days left to count` : ""}${a.skipped ? `. ${a.skipped} skipped (no consent)` : ""}`
+                    : a.finding_key.startsWith("forecast:") ? `For ${formatDate(String(a.payload.date), { weekday: "short", month: "short", day: "numeric" })}. Make it in your Square schedule`
                     : days < 14 ? `Measuring. Needs ${14 - days} more days of sales` : "Ready to measure";
                   const label = a.kind === "winback" ? KIND.winback : String(a.payload.instruction ?? KIND[a.kind]);
                   return (
                     <tr key={a.id}>
                       <td>{formatWhen(a.approved_at, session.timezone, session.now)}</td>
-                      <td><Link href={`/findings/${findingId(a.finding_key)}`}>{label}</Link></td>
+                      <td><Link href={a.finding_key.startsWith("forecast:") ? "/week" : `/findings/${findingId(a.finding_key)}`}>{label}</Link></td>
                       <td>{status}</td>
                       <td className="num">{a.kind === "winback" ? <span className="gain">+{formatMoney(a.recovered)}</span> : <span className="muted">Not measured yet</span>}</td>
                     </tr>
@@ -89,7 +94,7 @@ export default async function MoneyPage() {
         ) : (
           <div className="notice">
             <span className="strong">No fixes approved yet.</span>
-            <span className="small">Approve a fix from the <Link href="/">weekly brief</Link> and Mise tracks what it brings back here.</span>
+            <span className="small">Approve a fix from <Link href="/leaks">Leaks</Link> or a staffing change from <Link href="/week">Week</Link> and Mise tracks what it brings back here.</span>
           </div>
         )}
       </section>

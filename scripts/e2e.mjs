@@ -10,7 +10,7 @@ const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
 const page = await ctx.newPage();
 
-await page.goto(BASE + "/");
+await page.goto(BASE + "/leaks");
 const links = await page.$$eval("a.leak", (as) => as.map((a) => ({ href: new URL(a.href).pathname, text: a.textContent })));
 const staff = links.find((l) => /Tuesdays/.test(l.text ?? ""))?.href;
 const lapsed = links.find((l) => /regulars/.test(l.text ?? ""))?.href;
@@ -63,7 +63,38 @@ await page.waitForSelector("text=already imported", { timeout: 15000 }).catch(()
 const second = await page.locator("[aria-live=polite] .notice").first().textContent().catch(() => "");
 log(/already imported/.test(second ?? ""), "the same file twice is blocked", second ?? "");
 
-// 5. Bogus ids and exposed files.
+// 5. Week: approve the staffing changes once (double tap), then the plan form.
+await page.goto(BASE + "/week");
+const approve = page.getByRole("button", { name: /Approve \d+ changes|Approve the change/ });
+await approve.waitFor();
+await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find((x) => /^Approve (\d+ changes|the change)$/.test(x.textContent ?? "")); b.click(); b.click(); });
+await page.waitForSelector("text=/changes? approved|Approved\\. Make the changes/", { timeout: 15000 }).catch(() => {});
+await page.goto(BASE + "/money");
+const sched = await page.locator("tbody tr", { hasText: /schedule \d+ (person|people) instead of/ }).count();
+log(sched === 2, "double tap on Approve changes records each staffing change once", `${sched} staffing rows on Money`);
+const schedLink = await page.locator("tbody tr", { hasText: /instead of/ }).first().locator("a").getAttribute("href");
+log(schedLink === "/week", "a staffing approval on Money links back to Week, not a missing finding", String(schedLink));
+
+await page.goto(BASE + "/week");
+await page.getByText("Add a plan").click();
+await page.getByRole("button", { name: "Add plan" }).click();
+const planErr = await page.locator(".disclosure [role=alert]").first().textContent({ timeout: 10000 }).catch(() => "");
+log(/name/i.test(planErr ?? ""), "adding a plan without a name says what is missing", planErr ?? "");
+await page.fill("#plan-title", "Holiday market stall");
+await page.fill("#plan-start", "2026-12-12");
+await page.getByRole("button", { name: "Add plan" }).click();
+await page.waitForSelector("text=Holiday market stall", { timeout: 15000 }).catch(() => {});
+const listed = await page.locator(".plan-row", { hasText: "Holiday market stall" }).count();
+log(listed === 1, "a new plan appears in Your plans", `${listed} rows`);
+await page.locator(".plan-row", { hasText: "Holiday market stall" }).getByRole("button", { name: /Remove/ }).click();
+await page.locator(".plan-row", { hasText: "Holiday market stall" }).waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+log(await page.locator(".plan-row", { hasText: "Holiday market stall" }).count() === 0, "removing a plan takes it off the list");
+
+// 6. Day picker: choosing Saturday shows its first-time pop-up.
+await page.getByRole("button", { name: /Saturday, December 5/ }).click();
+log(await page.locator(".day-detail", { hasText: "Larkspur" }).count() === 1, "selecting a day shows that day and what is new about it");
+
+// 7. Bogus ids and exposed files.
 for (const path of ["/findings/000000000000", "/findings/not-an-id"]) {
   await page.goto(BASE + path);
   log(await page.locator("text=This page is not here").count() === 1, `${path} shows the designed not-found page`);

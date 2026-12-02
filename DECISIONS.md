@@ -88,6 +88,22 @@ Every ambiguity found in the build brief, the decision made, and why. Where a lo
 61. **Not-found finding URLs render the designed 404 page with HTTP status 200.** The loading screen streams first, so the status cannot change. Next.js adds `noindex`, and Mise is a private app, so this is accepted.
 62. **The weekly brief email needs a one-click unsubscribe link and the business's postal address before it is turned on** (CAN-SPAM). It stays off until then.
 
+### Forecast, Excel and redesign
+
+63. **No forecast before 56 open days, including 8 of every weekday.** Until then the Week screen shows a progress ring and the date it expects to be ready. Nothing is shown rather than a guess.
+64. **A factor moves the forecast only with evidence:** at least 8 days, a median effect of at least 5%, and a two-sided exact sign test under 5%. Otherwise it is listed as "learning" or "no clear effect" and ignored.
+65. **A holiday is used only if its one observation falls outside the 5 to 95% spread of ordinary days.** Juneteenth in the sample looks like a normal day and is not adjusted.
+66. **Launches and promotions are judged against a placebo band**: how much ordinary 4-week windows differ from the 4 weeks before them, plus at least 3%.
+67. **Something new (a first collab, an unseen holiday) is flagged, never guessed.** The range on that day is 15% wider and the screen says why.
+68. **Ranges come from the forecast's own past misses**, measured by backtesting 16 weeks with only the data available at the time. The band (5% to 95%) comes from weeks older than 56 days; the accuracy shown ("72% of days inside the range") comes from the last 8 weeks, which the band did not see.
+69. **A staffing change is suggested only when the whole range agrees**: add people only if the quiet end still needs them, cut only if the busy end still does not. Approving records `schedule_change` actions with the exact instruction; Mise never edits the Square schedule.
+70. **Weather comes from Open-Meteo** (free, no key). Rainy means at least 2 mm. Actual weather replaces the forecast for the same day. Traffic and tourism have no source yet and are shown as "Not connected", not hidden or faked.
+71. **Excel is native both ways.** Exports are typed cells (money as dollars, dates as dates, frozen header, filter), and no formulas are written. Imports read each formula's saved result, never the formula, and go through the same importer as CSV.
+72. **Look: Apple layout patterns in the existing palette.** Large titles, grouped inset lists, a Weather-style day list with range bars on one shared scale, and progress rings (one ring, one meaning). Linen, slate and forest stay; no new colors.
+73. **Four tabs: Week, Leaks, Money, Connections.** The forecast is the home screen at `/week`; the old brief is `/leaks`. Tabs carry a drawn icon and a label.
+74. **The public homepage at `/` shows only captures of the running product** (`scripts/landing-shots.mjs`). No logos, quotes, customer counts or invented results. Its main button opens the sample café when `DEMO_MODE` is on, and sign-in otherwise.
+75. **Owners enter their own plans** (promotions, pop-ups, new products, events, school breaks, closures) on the Week screen. A closure forecasts zero; anything else is measured once it has run, not assumed.
+
 ## Logic rules that do not fully apply yet
 
 - **Several locations:** the engine computes labor and waste per location and supplier cost per business, and a test covers a two-location business. The demo café has one location.

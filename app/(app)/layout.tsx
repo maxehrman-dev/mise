@@ -6,9 +6,10 @@ import { Nav, type NavItem } from "@/ui/Nav";
 
 // Only screens that exist are in the navigation. New screens are added here when they ship.
 const NAV: NavItem[] = [
-  { href: "/", label: "Brief" },
-  { href: "/money", label: "Money" },
-  { href: "/connections", label: "Connections" },
+  { href: "/week", label: "Week", icon: "week" },
+  { href: "/leaks", label: "Leaks", icon: "leaks" },
+  { href: "/money", label: "Money", icon: "money" },
+  { href: "/connections", label: "Connections", icon: "connections" },
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -17,7 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <div className="shell">
       <aside className="sidebar">
-        <Link href="/" className="brand"><BrandMark />Mise</Link>
+        <Link href="/week" className="brand"><BrandMark />Mise</Link>
         <Nav items={NAV} />
         <div className="sidebar-foot">
           <span className="strong">{session.businessName}</span>

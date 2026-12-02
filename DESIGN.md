@@ -16,7 +16,7 @@ Read before building or changing any screen. `src/design/tokens.css` is the sour
 | `--linen` | #F3EEE4 | page background (about 60% of any screen) |
 | `--linen-raised` | #F9F6F0 | sidebar, table headers |
 | `--surface` | #FFFFFF | cards (about 30%) |
-| `--slate` | #2E3B46 | brand surfaces: the hero number panel on mobile |
+| `--slate` | #2E3B46 | brand surfaces: hero panels, homepage bands, device frames, changed staffing cells |
 | `--ink` | #1E2830 | all text |
 | `--muted` | #5B6872 | secondary text |
 | `--border` | #E1DBCF | hairlines |
@@ -27,6 +27,7 @@ Read before building or changing any screen. `src/design/tokens.css` is the sour
 | `--loss-on-slate` | #F2A38F | money lost on the slate panel |
 
 - At most 3 forest elements per screen: logo mark, the one primary button, the active nav item. Links inside content are ink with an underline.
+- On slate panels the primary button is linen with slate text (`btn-light`), so it still reads as the one primary.
 - Gain and loss never rely on color alone: they always carry a sign and a word ("lost", "recovered").
 - No dark mode. One designed light theme; `color-scheme: light`.
 
@@ -57,7 +58,13 @@ Read before building or changing any screen. `src/design/tokens.css` is the sour
 | Money | One `Money` component: sign, unit and period always present ("$1,240 lost, last 7 days"). |
 | Tables | Hairline rows, numbers right-aligned, labels muted and values strong. Header row on `--linen-raised`. |
 | Charts | Recharts restyled: one series in forest, comparison in muted, 2px lines, bars up to 24px with 4px rounded data ends, hairline grid, a legend for two series, direct labels on the key value, a table of every value under the chart. No dual axes. |
-| Navigation | Desktop: left sidebar. Mobile: bottom tab bar with three labeled tabs: Brief, Money, Connections. A finding opens as its own screen with a back link to the brief. Active tab: forest-tint background, forest text, 600 weight. |
+| Navigation | Desktop: left sidebar. Mobile: bottom tab bar with four tabs, each a drawn line icon over a label: Week, Leaks, Money, Connections. A finding opens as its own screen with a back link to Leaks. Active tab: forest icon and text, 600 weight (forest-tint background on desktop). |
+| Large title | Every app screen opens with a Newsreader title and a one-line lede, with its Excel download (secondary button) on the right. |
+| Grouped list | Apple-style inset group: one white surface, hairlines between rows, a 13px muted label above. Used for settings-like lists: learned factors, stats, plans. |
+| Range bar | Weather-app day row. Track on linen, the range in slate, a dot for the best estimate, all days on one shared scale. An outlined bar means something new that day. |
+| Ring | Progress toward a threshold (days of evidence, history needed, days inside the range). Ink on a border-tone track; muted when checked with no effect; dashed when there is no data source. |
+| Hours table | Bars for the expected range and estimate per hour above a real table of orders, usual staff and needed staff. Changed hours are slate cells with linen text. |
+| Homepage | Linen hero with a 56px headline, one primary button, and real product captures in a slate frame (desktop plus phone). Full-width slate bands for the evidence rules and the closing call to action, which uses an outlined linen button so the page keeps one primary. |
 | States (screens) | Loading: skeleton in the final layout's shape, with a line saying what is loading. Empty: what goes here, why it is empty, the action that fills it. Error: what happened, what to do next, a retry. Stale: a banner naming the source and how old the data is. |
 
 ## Motion

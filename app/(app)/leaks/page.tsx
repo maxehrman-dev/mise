@@ -6,8 +6,9 @@ import { findingId, getBrief } from "@/brief/service";
 import { formatWhole } from "@/lib/money";
 import { addDays, formatDate, formatRange, formatWhen } from "@/lib/time";
 import { FINDING_LABELS, type Finding } from "@/findings/types";
+import { DownloadIcon } from "@/ui/Icons";
 
-export const metadata: Metadata = { title: "Weekly brief" };
+export const metadata: Metadata = { title: "Leaks" };
 
 const CONFIDENCE = { high: "High confidence", medium: "Medium confidence", low: "Low confidence" } as const;
 
@@ -46,6 +47,14 @@ export default async function BriefPage() {
 
   return (
     <div className="stack-lg">
+      <header className="title-bar">
+        <div className="stack-tight">
+          <h1>Leaks</h1>
+          <p className="lede">Week of {weekStart}. What is costing {session.businessName} money, from sales, staff hours and supplier invoices.</p>
+        </div>
+        <a className="btn btn-secondary" href="/export/leaks.xlsx" download><DownloadIcon />Download for Excel</a>
+      </header>
+
       {b.stale ? (
         <div className="notice notice-bad" role="status">
           <span className="strong">Your Square data is more than 2 days old.</span>
@@ -55,14 +64,13 @@ export default async function BriefPage() {
 
       <section className="hero" aria-labelledby="brief-h">
         <div className="hero-left">
-          <span className="hero-meta"><span className="hide-mobile">{session.businessName}, </span>Week of {weekStart}</span>
           {cost.length ? (
-            <h1 id="brief-h">
+            <h2 id="brief-h" className="hero-title">
               <span className="hero-number">{formatWhole(b.weeklyCostCents)}<small>a week</small></span>
               <span>{cost.length === 1 ? "One thing is" : `${cost.length} things are`} costing your café money. That is {formatWhole(b.weeklyCostCents * 52)} over a year if nothing changes.</span>
-            </h1>
+            </h2>
           ) : (
-            <h1 id="brief-h"><span className="hero-number">$0<small>a week</small></span><span>Nothing Mise checks is leaking money this week.</span></h1>
+            <h2 id="brief-h" className="hero-title"><span className="hero-number">$0<small>a week</small></span><span>Nothing Mise checks is leaking money this week.</span></h2>
           )}
           {lapsed ? <p className="hero-sub">Separately, {lapsed.facts.lapsed_regulars} regulars who stopped coming used to spend {formatWhole(lapsed.impactCents)} a week.</p> : null}
           {top ? <div className="row"><Link className="btn btn-primary btn-light" href={`/findings/${findingId(top.key)}`}>Fix the biggest leak</Link></div> : null}

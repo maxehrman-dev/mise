@@ -41,9 +41,9 @@ export interface DayForecast {
   high: number;
   salesCents: number;
   avgSpendCents: number;
-  weather: { rainy: boolean; precipMm: number; highC: number; source: string } | null;
+  weather: { rainy: boolean; precipMm: number; highC: number; kind: "actual" | "forecast"; source: string } | null;
   reasons: Array<{ label: string; effect: number | null }>; // what moved this day, and by how much
-  unknowns: string[]; // things Mise has not seen before, so it did not adjust for them
+  unknowns: Array<{ title: string; note: string }>; // things Mise has not seen before, so it did not adjust for them
   hours: HourForecast[];
 }
 export interface StaffingChange { date: string; weekday: string; from: number; to: number; usual: number; needed: number; deltaHours: number; deltaCents: number }
@@ -247,7 +247,7 @@ function learn(ds: Dataset, stats: Map<string, DayStat>, horizon: string[]): Lea
 }
 
 // ---------------------------------------------------------------------------- the model
-interface Model { predict: (date: string) => { orders: number; reasons: DayForecast["reasons"]; unknowns: string[]; closed: boolean } }
+interface Model { predict: (date: string) => { orders: number; reasons: DayForecast["reasons"]; unknowns: DayForecast["unknowns"]; closed: boolean } }
 
 function buildModel(ds: Dataset, stats: Map<string, DayStat>, learned: Learned, until: string): Model {
   const normalize = (d: string, orders: number) => {
@@ -262,7 +262,7 @@ function buildModel(ds: Dataset, stats: Map<string, DayStat>, learned: Learned, 
   return {
     predict(date) {
       const reasons: DayForecast["reasons"] = [];
-      const unknowns: string[] = [];
+      const unknowns: DayForecast["unknowns"] = [];
       const closedEvent = ds.events.find((e) => e.kind === "closed" && date >= e.startsOn && date <= e.endsOn);
       if (closedEvent) return { orders: 0, reasons: [{ label: closedEvent.title, effect: 0 }], unknowns, closed: true };
       // Clean baseline: the last 6 open, non-holiday days of the same weekday, adjusted back to a normal day.
@@ -286,14 +286,14 @@ function buildModel(ds: Dataset, stats: Map<string, DayStat>, learned: Learned, 
       if (h) {
         const r = learned.holidays.get(h.name);
         if (r !== undefined) { orders *= r; reasons.push({ label: `${h.name} (seen once)`, effect: r }); }
-        else unknowns.push(`${h.name}: Mise has not seen it at your café yet`);
+        else unknowns.push({ title: h.name, note: "Mise has not seen this holiday at your café yet, so it did not adjust for it." });
       }
       for (const [title, r] of learned.launch) {
         const e = ds.events.find((x) => x.title === title);
         if (e && date >= e.startsOn && date <= e.endsOn) { orders *= r; reasons.push({ label: title, effect: r }); }
       }
       const collab = ds.events.find((e) => (e.kind === "collab" || e.kind === "event") && date >= e.startsOn && date <= e.endsOn);
-      if (collab) unknowns.push(`${collab.title}: a first for Mise, so no adjustment`);
+      if (collab) unknowns.push({ title: collab.title, note: "A first for Mise, so it did not adjust for it. The range is wider and it will learn from the day." });
       return { orders: Number.isFinite(orders) ? orders : 0, reasons, unknowns, closed: false };
     },
   };
@@ -408,7 +408,7 @@ export function computeForecast(ds: Dataset, asOf: Date): Forecast {
     return {
       date, weekday: weekdayName(wd), closed: p.closed, orders: Math.round(p.orders), low: Math.round(p.orders * lowF), high: Math.round(p.orders * highF),
       salesCents: Math.round(p.orders * spendWd), avgSpendCents: Math.round(spendWd),
-      weather: w ? { rainy: w.precipTenthsMm >= RAINY_TENTHS_MM, precipMm: w.precipTenthsMm / 10, highC: w.maxTenthsC / 10, source: w.source } : null,
+      weather: w ? { rainy: w.precipTenthsMm >= RAINY_TENTHS_MM, precipMm: w.precipTenthsMm / 10, highC: w.maxTenthsC / 10, kind: w.kind, source: w.source } : null,
       reasons: p.reasons, unknowns: p.unknowns, hours,
     };
   });

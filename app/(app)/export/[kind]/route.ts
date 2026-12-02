@@ -40,7 +40,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
       columns: [{ key: "date", header: "Date", format: "date" }, { key: "weekday", header: "Day" }, { key: "orders", header: "Orders", format: "int" }, { key: "low", header: "Low", format: "int" },
         { key: "high", header: "High", format: "int" }, { key: "sales", header: "Expected sales", format: "money", width: 16 }, { key: "weather", header: "Weather", width: 18 }, { key: "notes", header: "Notes", width: 70 }],
       rows: f.days.map((d) => ({ date: d.date, weekday: d.weekday, orders: d.orders, low: d.low, high: d.high, sales: d.salesCents,
-        weather: d.weather ? `${d.weather.rainy ? "Rain, " : ""}${Math.round(d.weather.highC)} C high` : "", notes: [...d.reasons.filter((r) => r.effect).map((r) => r.label), ...d.unknowns].join("; ") })) };
+        weather: d.weather ? `${d.weather.rainy ? "Rain, " : ""}${Math.round(d.weather.highC)} C high` : "", notes: [...d.reasons.filter((r) => r.effect).map((r) => r.label), ...d.unknowns.map((u) => `${u.title}: first time, no adjustment`)].join("; ") })) };
     const hourly: Sheet = { name: "Hourly", columns: [{ key: "date", header: "Date", format: "date" }, { key: "hour", header: "Hour" }, { key: "orders", header: "Orders", format: "int" },
       { key: "low", header: "Low", format: "int" }, { key: "high", header: "High", format: "int" }, { key: "usual", header: "Usual staff", format: "int" }, { key: "plan", header: "Planned staff", format: "int" }],
       rows: f.days.flatMap((d) => d.hours.map((h) => ({ date: d.date, hour: hourLabel(h.hour), orders: h.orders, low: h.low, high: h.high, usual: h.staffUsual, plan: h.staffNeeded }))) };

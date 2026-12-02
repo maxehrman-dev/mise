@@ -7,7 +7,7 @@ sleep 1
 DATA_BACKEND=pglite npm run seed --silent
 DEMO_MODE=true DATA_BACKEND=pglite nohup npx next start -p "$PORT" > .mise/server.log 2>&1 &
 for i in $(seq 1 60); do
-  [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/")" = "200" ] && exit 0
+  [ "$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/week")" = "200" ] && exit 0
   sleep 2
 done
 echo "server did not start" >&2; exit 1

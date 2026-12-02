@@ -25,7 +25,7 @@ describe("Excel import and export", () => {
     const buf = await toXlsx([{ name: "Test", columns: [{ key: "name", header: "Supplier" }, { key: "amount", header: "Amount", format: "money" }, { key: "date", header: "Date", format: "date" }],
       rows: [{ name: "=HYPERLINK(\"http://x\")", amount: 12345, date: "2026-11-30" }] }], { title: "t", business: "b" });
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buf);
+    await wb.xlsx.load(buf as unknown as ArrayBuffer);
     const row = wb.worksheets[0]!.getRow(2);
     expect(row.getCell(1).value).toBe("=HYPERLINK(\"http://x\")");
     expect(row.getCell(1).formula).toBeUndefined();

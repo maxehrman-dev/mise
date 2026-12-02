@@ -63,6 +63,7 @@ export function InvoiceUpload({ suppliers, primary }: { suppliers: string[]; pri
             <span className="small muted">{file ? file.name : "No file chosen"}</span>
           </div>
           {fileError ? <span className="field-error" role="alert">{fileError}</span> : null}
+          <a className="btn-link" href="/export/invoice-template.xlsx" download>Download an Excel template with the right columns</a>
         </div>
       </div>
 

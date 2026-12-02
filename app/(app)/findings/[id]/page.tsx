@@ -43,7 +43,7 @@ export default async function FindingPage({ params }: { params: Promise<{ id: st
     const [, a] = done;
     return (
       <div className="stack-lg">
-        <Link href="/" className="back">Back to brief</Link>
+        <Link href="/leaks" className="back">Back to leaks</Link>
         <header className="page-head">
           <h1>This leak no longer shows in your numbers</h1>
           <p className="lede">You approved &quot;{String(a.payload.instruction ?? "the fix")}&quot; {formatWhen(a.approvedAt, session.timezone, session.now).toLowerCase()}. The latest data no longer shows the problem.</p>
@@ -64,7 +64,7 @@ export default async function FindingPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="stack-lg">
-      <Link href="/" className="back">Back to brief</Link>
+      <Link href="/leaks" className="back">Back to leaks</Link>
       <header className="page-head">
         <h1>{f.title}</h1>
         <div className="amount-line">

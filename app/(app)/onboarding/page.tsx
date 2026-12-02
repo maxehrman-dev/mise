@@ -25,7 +25,7 @@ export default async function OnboardingPage() {
   const steps = [
     { title: "Connect Square", body: "Mise reads your sales, menu, customers and staff hours. It never changes anything in Square.", done: state.square, href: "/connections", cta: "Connect Square" },
     { title: "Upload supplier invoices", body: "A CSV export from each supplier. Three months is enough to spot price changes.", done: state.invoices > 0, href: "/connections", cta: "Upload invoices" },
-    { title: "See your first leak", body: first ? `${first.impactKind === "cost" ? "\u2212" : ""}${formatWhole(first.impactCents)} a week: ${first.title}` : "Mise ranks what is costing you money, with the rows behind every number.", done: Boolean(first), href: first ? `/findings/${findingId(first.key)}` : "/", cta: "Open the brief" },
+    { title: "See your first leak", body: first ? `${first.impactKind === "cost" ? "\u2212" : ""}${formatWhole(first.impactCents)} a week: ${first.title}` : "Mise ranks what is costing you money, with the rows behind every number.", done: Boolean(first), href: first ? `/findings/${findingId(first.key)}` : "/leaks", cta: "Open leaks" },
   ];
   const next = steps.findIndex((s) => !s.done);
 

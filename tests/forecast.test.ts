@@ -45,7 +45,7 @@ describe("the forecast learns only what the data supports", () => {
   it("never guesses a first-time collab: no adjustment, flagged, and a wider range", () => {
     expect(factor("collabs").status).toBe("first_time");
     const sat = f.days.find((d) => d.date === UPCOMING_COLLAB.date)!;
-    expect(sat.unknowns.join(" ")).toContain("a first for Mise");
+    expect(sat.unknowns.map((u) => u.note).join(" ")).toContain("A first for Mise");
     const width = (d: { low: number; high: number; orders: number }) => (d.high - d.low) / d.orders;
     const others = f.days.filter((d) => d.date !== UPCOMING_COLLAB.date && !d.closed);
     expect(width(sat)).toBeGreaterThan(Math.max(...others.map(width)));
@@ -91,7 +91,7 @@ describe("calibration: no forecast without enough history", () => {
     expect(out.days.every((d) => !d.reasons.some((r) => r.label === "Rain expected"))).toBe(true);
   });
   it("a day the owner marks closed forecasts zero", () => {
-    const out = computeForecast({ ...ds, events: [...ds.events, { kind: "closed", title: "Closed for repairs", startsOn: "2026-12-02", endsOn: "2026-12-02" }] }, DEMO_AS_OF) as Ready;
+    const out = computeForecast({ ...ds, events: [...ds.events, { id: "test-closed", kind: "closed", title: "Closed for repairs", startsOn: "2026-12-02", endsOn: "2026-12-02" }] }, DEMO_AS_OF) as Ready;
     expect(out.days.find((d) => d.date === "2026-12-02")).toMatchObject({ closed: true, orders: 0, high: 0 });
   });
 });

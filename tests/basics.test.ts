@@ -66,9 +66,9 @@ describe("security helpers", () => {
   });
   it("only redirects to internal app paths", () => {
     expect(safeNext("/connections")).toBe("/connections");
-    expect(safeNext("https://evil.example")).toBe("/");
-    expect(safeNext("//evil.example")).toBe("/");
-    expect(safeNext("/api/cron/sync")).toBe("/");
+    expect(safeNext("https://evil.example")).toBe("/week");
+    expect(safeNext("//evil.example")).toBe("/week");
+    expect(safeNext("/api/cron/sync")).toBe("/week");
   });
   it("redacts secrets from logs", () => {
     expect(redact({ access_token: "abc", phone: "+13125550100", count: 3 })).toEqual({ access_token: "[redacted]", phone: "[redacted]", count: 3 });

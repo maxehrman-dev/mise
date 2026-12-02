@@ -5,15 +5,15 @@ import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3000";
-const PAGES = (process.env.PAGES ?? "/,/money,/connections,/onboarding,/login,/does-not-exist").split(",");
+const PAGES = (process.env.PAGES ?? "/,/week,/leaks,/money,/connections,/onboarding,/login,/does-not-exist").split(",");
 {
   // Add every finding page linked from the brief.
   const b = await chromium.launch();
   const p = await b.newPage();
-  await p.goto(BASE + "/", { waitUntil: "networkidle" });
+  await p.goto(BASE + "/leaks", { waitUntil: "networkidle" });
   const links = await p.$$eval("a.leak", (as) => as.map((a) => new URL(a.href).pathname));
   await b.close();
-  PAGES.splice(1, 0, ...[...new Set(links)]);
+  PAGES.splice(3, 0, ...[...new Set(links)]);
 }
 const VIEWPORTS = [{ name: "desktop", width: 1280, height: 900 }, { name: "mobile", width: 390, height: 844 }];
 const BANNED = /—|\b(unlock\w*|supercharg\w*|seamless\w*|revolutioni[sz]\w*|ai-powered|lorem|ipsum|coming soon)\b/i;

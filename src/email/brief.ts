@@ -16,7 +16,7 @@ export function briefEmail(b: Brief, businessName: string, appUrl: string): { su
 <p style="margin:0 0 8px;font:13px ${font.sans};color:${color.muted}">${esc(businessName)}, weekly brief</p>
 <p style="margin:0 0 16px;font:500 40px/1.1 ${font.serif};color:${color.ink}">${formatWhole(b.weeklyCostCents)} a week</p>
 <table role="presentation" width="100%" style="border-collapse:collapse">${rows}</table>
-<p style="margin:24px 0 0;font:16px ${font.sans}"><a href="${esc(appUrl)}" style="color:${color.forest}">Open your brief in Mise</a></p>
+<p style="margin:24px 0 0;font:16px ${font.sans}"><a href="${esc(appUrl.replace(/\/$/, "") + "/leaks")}" style="color:${color.forest}">Open the full list in Mise</a></p>
 <p style="margin:24px 0 0;font:13px ${font.sans};color:${color.muted}">You get this because you own a Mise account. Turn the weekly email off in Mise, or reply to this email to stop it.</p>
 </td></tr></table></body></html>`;
   const text = [`${businessName}: ${formatWhole(b.weeklyCostCents)} a week`, ...b.costFindings.map((f) => `- ${f.title} (${formatWhole(f.impactCents)} a week)`), "", `Open your brief: ${appUrl}`, "", "Reply to this email to stop the weekly brief."].join("\n");
