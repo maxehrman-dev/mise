@@ -38,6 +38,9 @@ export interface Dataset {
   mappings: Mapping[];
   customers: Map<string, Customer>;
   winbackCustomers: Map<string, Date>; // customer -> last win-back message time
+  weather: Map<string, { kind: "actual" | "forecast"; precipTenthsMm: number; maxTenthsC: number; source: string }>;
+  events: Array<{ kind: string; title: string; startsOn: string; endsOn: string }>;
+  location: { lat: number; lng: number } | null;
 }
 
 export async function loadDataset(sql: Sql, businessId: string): Promise<Dataset> {
@@ -47,6 +50,12 @@ export async function loadDataset(sql: Sql, businessId: string): Promise<Dataset
   const tz = b.timezone;
   const until = b.data_complete_through ?? new Date(0);
 
+  const [weatherRows, eventRows] = await Promise.all([
+    sql.query<{ date: string; kind: "actual" | "forecast"; precip_tenths_mm: number; temp_max_tenths_c: number; source: string }>(
+      `select date::text as date, kind, precip_tenths_mm, temp_max_tenths_c, source from weather_days where business_id = $1 order by date, kind desc`, [businessId]),
+    sql.query<{ kind: string; title: string; starts_on: string; ends_on: string }>(
+      `select kind, title, starts_on::text as starts_on, ends_on::text as ends_on from planned_events where business_id = $1 order by starts_on`, [businessId]),
+  ]);
   const [locations, items, rawLines, rawShifts, invoices, mappings, customers, winbacks] = await Promise.all([
     sql.query<{ id: string; name: string }>(`select id, name from locations where business_id = $1 order by name`, [businessId]),
     sql.query<{ id: string; name: string; category: string; is_deleted: boolean; current_price_cents: number | null }>(
@@ -112,6 +121,10 @@ export async function loadDataset(sql: Sql, businessId: string): Promise<Dataset
     mappings: mappings.map((m) => ({ supplierId: m.supplier_id, sku: m.supplier_sku, kind: m.kind, itemId: m.catalog_item_id, usageMilli: m.usage_milli, usageUnit: m.usage_unit, perishable: m.perishable })),
     customers: new Map(customers.map((c) => [c.id, { id: c.id, name: c.display_name, phone: c.phone_e164, consent: c.sms_consent, consentSource: c.sms_consent_source }])),
     winbackCustomers: new Map(winbacks.map((w) => [w.customer_id, w.sent_at])),
+    // Actual weather wins over a forecast for the same day (rows are ordered so "actual" comes last).
+    weather: new Map(weatherRows.map((w) => [w.date, { kind: w.kind, precipTenthsMm: w.precip_tenths_mm, maxTenthsC: w.temp_max_tenths_c, source: w.source }])),
+    events: eventRows.map((e) => ({ kind: e.kind, title: e.title, startsOn: e.starts_on, endsOn: e.ends_on })),
+    location: typeof s.lat === "number" && typeof s.lng === "number" ? { lat: s.lat, lng: s.lng } : null,
   };
 }
 

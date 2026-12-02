@@ -1,6 +1,7 @@
 import { addDays, daysBetween, weekdayOf, zonedTime } from "@/lib/time";
 import type { ColumnMap } from "@/connectors/invoices/importer";
 import {
+  CAFE_LOCATION, CLIMATE, FORECAST_END, LABOR_DAY_EFFECT, PSL_LIFT, RAIN_EFFECT, UPCOMING_COLLAB,
   CAFE_NAME, CAFE_TZ, CLOSED_DAYS, CROISSANT_DAILY_ORDER, DAY_FACTOR, EARLIER_WINBACK, LAPSED_COUNT, MENU, OAT,
   OVERSTAFF, PASTRY_ATTACH, PASTRY_COST, PASTRY_SHARE, PASTRY_SKU, PROMO, SALES_PER_LABOR_HOUR_CENTS,
   SECOND_PASTRY, SEED_END, SEED_NUMBER, SEED_START, TAX_BPS, TEAM, WASTE_ALLOWANCE, WASTE_FLAG,
@@ -49,6 +50,8 @@ export interface GenData {
   invoices: InvoiceFile[];
   mappings: GenMapping[];
   earlierWinback: { sentAt: Date; customerIds: string[] };
+  weather: SampleWeather[];
+  events: Array<{ kind: "promo" | "collab" | "product_launch"; title: string; starts_on: string; ends_on: string }>;
   facts: {
     lapsedCustomerIds: string[];
     lateRefund: { orderId: string; refundedAt: Date };
@@ -65,13 +68,47 @@ function itemId(businessId: string, ext: string) {
   return stableUuid(businessId, "item", ext);
 }
 
-function expectedOrders(date: string, hour: number): number {
+export interface SampleWeather { date: string; kind: "actual" | "forecast"; precipTenthsMm: number; maxTenthsC: number; minTenthsC: number }
+
+/** Deterministic sample weather from typical Chicago climate. Its own random stream, separate from orders. */
+export function sampleWeather(seed = SEED_NUMBER): SampleWeather[] {
+  const r = rng(seed + 7);
+  const out: SampleWeather[] = [];
+  for (let d = SEED_START; d <= FORECAST_END; d = addDays(d, 1)) {
+    const c = CLIMATE[Number(d.slice(5, 7))]!;
+    const rainy = r.chance(c.rain);
+    const precip = rainy ? 20 + Math.round(r.next() * 180) : Math.round(r.next() * 15);
+    const hi = Math.round((c.hi + (r.next() - 0.5) * 10) * 10);
+    out.push({ date: d, kind: d > SEED_END ? "forecast" : "actual", precipTenthsMm: precip, maxTenthsC: hi, minTenthsC: hi - 60 - Math.round(r.next() * 40) });
+  }
+  // The demo week ahead: rain on Thursday Dec 3.
+  const thu = out.find((w) => w.date === "2026-12-03")!;
+  thu.precipTenthsMm = 92;
+  return out;
+}
+const WEATHER = new Map(sampleWeather().map((w) => [w.date, w]));
+
+/** Demand multiplier for a day from the planted signals (rain, Labor Day, PSL season). */
+function dayEffect(date: string): number {
+  let f = 1;
+  if ((WEATHER.get(date)?.precipTenthsMm ?? 0) >= 20) f *= RAIN_EFFECT;
+  if (date === "2026-09-07") f *= LABOR_DAY_EFFECT;
+  if (date >= "2026-09-15" && date <= "2026-11-15") f *= PSL_LIFT;
+  return f;
+}
+
+/** Expected orders before the day's effects: what an owner would plan staff around. */
+function plannedOrders(date: string, hour: number): number {
   const wd = weekdayOf(date);
   const curve = wd >= 5 ? WEEKEND_CURVE : WEEKDAY_CURVE;
   const base = curve[hour] ?? 0;
   const trend = 0.95 + (0.1 * daysBetween(SEED_START, date)) / daysBetween(SEED_START, SEED_END);
   const july = date.startsWith("2026-07") ? 0.96 : 1;
   return base * DAY_FACTOR[wd]! * trend * july;
+}
+
+function expectedOrders(date: string, hour: number): number {
+  return plannedOrders(date, hour) * dayEffect(date);
 }
 
 function openHours(date: string): number[] {
@@ -181,7 +218,7 @@ export function generate(seed = SEED_NUMBER): GenData {
     });
   }
   const occasional: GenCustomer[] = [];
-  for (let i = 0; i < 250; i++) {
+  for (let i = 0; i < 600; i++) {
     const c = newCustomer("occasional", `occ-${i}`);
     if (r.chance(0.75)) { c.phone_e164 = nextPhone(); if (r.chance(0.5)) consentFor(c, SEED_START); }
     occasional.push(c);
@@ -321,8 +358,8 @@ export function generate(seed = SEED_NUMBER): GenData {
     const hours = openHours(date);
     const staff = new Map<number, number>();
     for (const h of hours) {
-      const expectedSales = expectedOrders(date, h) * 830;
-      let n = Math.max(1, Math.ceil((0.75 * expectedSales) / SALES_PER_LABOR_HOUR_CENTS));
+      const expectedSales = plannedOrders(date, h) * 830; // owners schedule for a normal day
+      let n = Math.max(1, Math.ceil((0.9 * expectedSales) / SALES_PER_LABOR_HOUR_CENTS));
       if (wd === OVERSTAFF.weekday && h >= OVERSTAFF.fromHour && h < OVERSTAFF.toHour) n = OVERSTAFF.staff;
       staff.set(h, n);
     }
@@ -421,7 +458,13 @@ export function generate(seed = SEED_NUMBER): GenData {
 
   return {
     business: { id: businessId, name: CAFE_NAME, timezone: CAFE_TZ, settings: {
-      salesPerLaborHourCents: SALES_PER_LABOR_HOUR_CENTS, wasteAllowance: WASTE_ALLOWANCE, wasteFlag: WASTE_FLAG } },
+      salesPerLaborHourCents: SALES_PER_LABOR_HOUR_CENTS, wasteAllowance: WASTE_ALLOWANCE, wasteFlag: WASTE_FLAG, lat: CAFE_LOCATION.lat, lng: CAFE_LOCATION.lng } },
+    weather: sampleWeather(seed),
+    events: [
+      { kind: "product_launch", title: "Pumpkin Spice Latte (seasonal)", starts_on: "2026-09-15", ends_on: "2026-11-15" },
+      { kind: "promo", title: PROMO.name, starts_on: PROMO.start, ends_on: "2026-12-13" },
+      { kind: "collab", title: UPCOMING_COLLAB.title, starts_on: UPCOMING_COLLAB.date, ends_on: UPCOMING_COLLAB.date },
+    ],
     location: { id: locationId, external_id: "sq-loc-main", name: "Elm Street" },
     catalog, customers, orders, lines, refunds, team, shifts, invoices, mappings,
     earlierWinback: { sentAt: zonedTime(EARLIER_WINBACK.date, EARLIER_WINBACK.hour, 0, CAFE_TZ), customerIds: earlier },

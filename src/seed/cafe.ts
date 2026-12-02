@@ -88,3 +88,17 @@ export const DAY_FACTOR = [0.92, 0.95, 1.0, 1.0, 1.08, 1.12, 1.0]; // Mon..Sun
 export const PASTRY_ATTACH = 0.45;
 export const SECOND_PASTRY = 0.12;
 export const TAX_BPS = 825;
+
+// Forecast signals planted in the sample data. The forecast engine must discover
+// these from the data; nothing in the engine knows these constants.
+export const CAFE_LOCATION = { lat: 41.8925, lng: -87.6262 }; // a fictional café in Chicago
+export const RAIN_EFFECT = 0.88; // rainy days (2 mm or more) get 12% fewer orders
+export const LABOR_DAY_EFFECT = 0.7;
+export const PSL_LIFT = 1.05; // Pumpkin Spice Latte season brings 5% more orders
+export const FORECAST_END = "2026-12-06"; // the week ahead in the demo: Mon Nov 30 to Sun Dec 6
+export const UPCOMING_COLLAB = { date: "2026-12-05", title: "Pop-up with Larkspur Bakery" };
+// Typical Chicago daily highs by month (C) and the chance of a rainy day.
+export const CLIMATE: Record<number, { hi: number; rain: number }> = {
+  6: { hi: 27, rain: 0.3 }, 7: { hi: 29, rain: 0.27 }, 8: { hi: 28, rain: 0.27 }, 9: { hi: 24, rain: 0.25 },
+  10: { hi: 17, rain: 0.28 }, 11: { hi: 9, rain: 0.3 }, 12: { hi: 2, rain: 0.25 },
+};

@@ -92,6 +92,10 @@ export async function writeSeed(db: Db, data: GenData = generate()): Promise<{ b
     await sql.query(`insert into audit_log(business_id, actor_kind, actor_id, event, details, created_at) values ($1,'user',$2,'winback.approved',$3,$4)`,
       [b.id, DEMO_USER_ID, JSON.stringify({ action_id: action!.id, recipients: data.earlierWinback.customerIds.length, mode: "demo (texts stubbed)" }), sentAt]);
     await attributeRecoveries(sql, b.id, DEMO_AS_OF);
+    await insertMany(sql, "weather_days", ["business_id", "date", "kind", "precip_tenths_mm", "temp_max_tenths_c", "temp_min_tenths_c", "source"],
+      data.weather.map((w) => [b.id, w.date, w.kind, w.precipTenthsMm, w.maxTenthsC, w.minTenthsC, "sample"]));
+    await insertMany(sql, "planned_events", ["business_id", "kind", "title", "starts_on", "ends_on", "created_by"],
+      data.events.map((e) => [b.id, e.kind, e.title, e.starts_on, e.ends_on, DEMO_USER_ID]));
   });
   return { businessId: b.id, userId: DEMO_USER_ID };
 }

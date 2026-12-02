@@ -60,19 +60,19 @@ describe("the five planted problems", () => {
     expect(f.key).toBe("overstaffing:1:14-17");
   });
 
-  it("2. oat milk up 12% while the latte price stayed: exactly $43.43 a week", () => {
+  it("2. oat milk up 12% while the latte price stayed: exactly $42.30 a week", () => {
     const f = find("supplier_cost");
-    expect(f.impactCents).toBe(4343);
+    expect(f.impactCents).toBe(4230);
     // Independent: 12 fl oz x (3360 - 3000) / 192 = 22.5 cents per latte, times lattes sold Nov 2 to 29, over 4 weeks.
     const units = rawLines.filter((l) => l.catalog_item_id === itemId("Oat Milk Latte") && between(l.date, "2026-11-02", "2026-11-29")).reduce((s, l) => s + l.units, 0);
-    expect(Math.round((units * OAT.usageOz * (OAT.priceAfter - OAT.priceBefore)) / (OAT.packCount * OAT.packSizeOz) / 4)).toBe(4343);
+    expect(Math.round((units * OAT.usageOz * (OAT.priceAfter - OAT.priceBefore)) / (OAT.packCount * OAT.packSizeOz) / 4)).toBe(4230);
     expect(f.facts.price_increase_percent).toBe("12%");
     expect(f.fix.label).toBe("Raise the Oat Milk Latte to $6.25");
   });
 
-  it("3. the 20% pastry promo lifted units only 3% and loses exactly $365.41 a week", () => {
+  it("3. the 20% pastry promo lifted units only 3% and loses exactly $362.28 a week", () => {
     const f = find("promo_loss");
-    expect(f.impactCents).toBe(36541);
+    expect(f.impactCents).toBe(36228);
     // Independent: gross margin per open day, 28 days before vs the 28 days of the promo.
     const pastries = new Set(Object.keys(PASTRY_COST).map((ext) => g.catalog.find((c) => c.external_id === `sq-item-${ext}`)!.id));
     const costById = new Map(Object.entries(PASTRY_COST).map(([ext, c]) => [g.catalog.find((x) => x.external_id === `sq-item-${ext}`)!.id, c]));
@@ -84,17 +84,17 @@ describe("the five planted problems", () => {
     };
     const before = period("2026-10-05", "2026-11-01");
     const during = period(PROMO.start, "2026-11-29");
-    expect(Math.round((before.margin / before.days - during.margin / during.days) * 7)).toBe(36541);
+    expect(Math.round((before.margin / before.days - during.margin / during.days) * 7)).toBe(36228);
     const lift = during.units / during.days / (before.units / before.days) - 1;
     expect(lift).toBeGreaterThan(0.02);
     expect(lift).toBeLessThan(0.04);
     expect(f.facts.units_change).toBe("3%");
   });
 
-  it("4. exactly the 14 planted regulars have lapsed: $573.84 a week in sales", () => {
+  it("4. exactly the 14 planted regulars have lapsed: $557.84 a week in sales", () => {
     const f = find("lapsed_regulars");
     expect(f.impactKind).toBe("sales");
-    expect(f.impactCents).toBe(57384);
+    expect(f.impactCents).toBe(55784);
     expect(new Set(f.payload!.allCustomerIds as string[])).toEqual(new Set(g.facts.lapsedCustomerIds));
     // Independent: each one's spend in the 8 weeks up to their last visit, divided by 8.
     let total = 0;
@@ -103,22 +103,22 @@ describe("the five planted problems", () => {
       const last = mine.map((l) => l.date).sort().at(-1)!;
       total += mine.filter((l) => between(l.date, addDays(last, -55), last)).reduce((s, l) => s + l.net, 0) / 8;
     }
-    expect(Math.round(total)).toBe(57384);
+    expect(Math.round(total)).toBe(55784);
   });
 
-  it("5. croissant over-ordering wastes exactly $103.46 a week", () => {
+  it("5. croissant over-ordering wastes exactly $104.51 a week", () => {
     const f = find("waste");
-    expect(f.impactCents).toBe(10346);
+    expect(f.impactCents).toBe(10451);
     // Independent: 48 bought per open day, sold from the rows, 15% allowance, $1.40 each, over 4 weeks.
     const days = [...openDates].filter((d) => between(d, "2026-11-02", "2026-11-29")).length;
     const bought = CROISSANT_DAILY_ORDER * days;
     const sold = rawLines.filter((l) => l.catalog_item_id === itemId("Butter Croissant") && between(l.date, "2026-11-02", "2026-11-29")).reduce((s, l) => s + l.units, 0);
-    expect(Math.round(((bought - sold - 0.15 * bought) * PASTRY_COST["butter-croissant"]!) / 4)).toBe(10346);
+    expect(Math.round(((bought - sold - 0.15 * bought) * PASTRY_COST["butter-croissant"]!) / 4)).toBe(10451);
   });
 
   it("the headline adds only cost findings; lost sales are shown separately", () => {
-    expect(brief.weeklyCostCents).toBe(10700 + 4343 + 36541 + 10346);
-    expect(brief.weeklySalesCents).toBe(57384);
+    expect(brief.weeklyCostCents).toBe(10700 + 4230 + 36228 + 10451);
+    expect(brief.weeklySalesCents).toBe(55784);
   });
 
   it("every finding carries its source rows, confidence, assumption and a fix", () => {
