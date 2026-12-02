@@ -18,6 +18,24 @@ async function shot(path, file, { width, height, selector, mobile = false }) {
 await shot("/week", "week-desktop.png", { width: 1280, height: 800 });
 await shot("/week", "week-phone.png", { width: 390, height: 844, mobile: true });
 await shot("/week", "learned.png", { width: 1280, height: 800, selector: ".learned" });
-await shot("/leaks", "leaks-desktop.png", { width: 1280, height: 800 });
-await shot("/leaks", "leaks-phone.png", { width: 390, height: 844, mobile: true });
+// The "How it works" steps on the homepage, one capture per step.
+await shot("/connections", "step-connect.png", { width: 1280, height: 760 });
+await shot("/week", "step-week.png", { width: 1280, height: 800, selector: ".week" });
+{
+  const page = await browser.newPage();
+  await page.goto(BASE + "/leaks", { waitUntil: "networkidle" });
+  const links = await page.$$eval("a.leak", (as) => as.map((a) => ({ href: new URL(a.href).pathname, text: a.textContent ?? "" })));
+  await page.close();
+  const waste = links.find((l) => /croissant/i.test(l.text)) ?? links[0];
+  await shot(waste.href, "step-fix.png", { width: 1280, height: 860 });
+  await shot(waste.href, "step-fix-phone.png", { width: 390, height: 760, mobile: true });
+}
+await shot("/money", "step-money.png", { width: 1280, height: 760 });
+await shot("/week", "accuracy.png", { width: 1280, height: 800, selector: ".accuracy" });
+// Phone versions, so each step is readable on a phone.
+const phone = { width: 390, height: 760, mobile: true };
+await shot("/connections", "step-connect-phone.png", phone);
+await shot("/week", "learned-phone.png", { ...phone, selector: ".learned .stack-tight" });
+await shot("/week", "step-week-phone.png", { ...phone, selector: ".days" });
+await shot("/money", "step-money-phone.png", phone);
 await browser.close();

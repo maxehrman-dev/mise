@@ -101,7 +101,7 @@ Every ambiguity found in the build brief, the decision made, and why. Where a lo
 71. **Excel is native both ways.** Exports are typed cells (money as dollars, dates as dates, frozen header, filter), and no formulas are written. Imports read each formula's saved result, never the formula, and go through the same importer as CSV.
 72. **Look: Apple layout patterns in the existing palette.** Large titles, grouped inset lists, a Weather-style day list with range bars on one shared scale, and progress rings (one ring, one meaning). Linen, slate and forest stay; no new colors.
 73. **Four tabs: Week, Leaks, Money, Connections.** The forecast is the home screen at `/week`; the old brief is `/leaks`. Tabs carry a drawn icon and a label.
-74. **The public homepage at `/` shows only captures of the running product** (`scripts/landing-shots.mjs`). No logos, quotes, customer counts or invented results. Its main button opens the sample café when `DEMO_MODE` is on, and sign-in otherwise.
+74. **The public homepage at `/` is the first thing a visitor sees, and it walks through how Mise works in five steps** (connect, learn, plan, fix, track), each beside a capture of that screen, with phone-sized captures on phones. It shows only captures of the running product (`scripts/landing-shots.mjs`). No logos, quotes, customer counts or invented results. Its main button opens the sample café when `DEMO_MODE` is on, and sign-in otherwise.
 75. **Owners enter their own plans** (promotions, pop-ups, new products, events, school breaks, closures) on the Week screen. A closure forecasts zero; anything else is measured once it has run, not assumed.
 
 ## Logic rules that do not fully apply yet

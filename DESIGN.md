@@ -64,7 +64,7 @@ Read before building or changing any screen. `src/design/tokens.css` is the sour
 | Range bar | Weather-app day row. Track on linen, the range in slate, a dot for the best estimate, all days on one shared scale. An outlined bar means something new that day. |
 | Ring | Progress toward a threshold (days of evidence, history needed, days inside the range). Ink on a border-tone track; muted when checked with no effect; dashed when there is no data source. |
 | Hours table | Bars for the expected range and estimate per hour above a real table of orders, usual staff and needed staff. Changed hours are slate cells with linen text. |
-| Homepage | Linen hero with a 56px headline, one primary button, and real product captures in a slate frame (desktop plus phone). Full-width slate bands for the evidence rules and the closing call to action, which uses an outlined linen button so the page keeps one primary. |
+| Homepage | Linen hero with a 56px headline, one primary button, and real product captures in a slate frame (desktop plus phone). Then "How Mise works": a row of five step links, then five numbered steps on white, text beside a capture, alternating sides (stacked on phones, with phone captures). A slate band for the evidence rules, and a closing section with a secondary button so the page keeps one primary. |
 | States (screens) | Loading: skeleton in the final layout's shape, with a line saying what is loading. Empty: what goes here, why it is empty, the action that fills it. Error: what happened, what to do next, a retry. Stale: a banner naming the source and how old the data is. |
 
 ## Motion
