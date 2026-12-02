@@ -91,11 +91,19 @@ function drinkWeights(date: string): Array<readonly [string, number]> {
 
 const PASTRIES = Object.entries(PASTRY_SHARE) as Array<[string, number]>;
 
-/** Expected units of one pastry per day (used for the bakery's standing order). */
-function expectedPastry(date: string, ext: string): number {
-  const orders = openHours(date).reduce((s, h) => s + expectedOrders(date, h), 0);
+/** Planned pastry units per item for a day: flat demand (no growth trend), times the promo lift. */
+function pastryPlan(date: string): Map<string, number> {
+  const wd = weekdayOf(date);
+  const curve = wd >= 5 ? WEEKEND_CURVE : WEEKDAY_CURVE;
+  const orders = Object.values(curve).reduce((s, x) => s + x, 0) * DAY_FACTOR[wd]!;
   const promo = date >= PROMO.start ? PROMO.uplift : 1;
-  return orders * PASTRY_ATTACH * promo * (1 + SECOND_PASTRY) * (PASTRY_SHARE[ext] ?? 0);
+  const total = Math.round(orders * PASTRY_ATTACH * (1 + SECOND_PASTRY) * promo);
+  // Largest remainder, so the parts always add up to the total.
+  const raw = PASTRIES.map(([ext, share]) => ({ ext, exact: total * share }));
+  const out = new Map(raw.map((x) => [x.ext, Math.floor(x.exact)]));
+  let rest = total - [...out.values()].reduce((s, x) => s + x, 0);
+  for (const x of [...raw].sort((a, b) => (b.exact % 1) - (a.exact % 1))) { if (rest-- <= 0) break; out.set(x.ext, out.get(x.ext)! + 1); }
+  return out;
 }
 
 function expectedOatLattesPerDay(date: string): number {
@@ -168,7 +176,7 @@ export function generate(seed = SEED_NUMBER): GenData {
     } else if (r.chance(0.65)) consentFor(c, SEED_START);
     const morning = r.pick([7, 8, 8, 9, 9, 10, 11]);
     regulars.push({
-      c, perWeek: role === "regular" ? 2 + r.next() * 3 : 2.5 + r.next() * 2, hours: [morning, Math.min(morning + 1, 12)],
+      c, perWeek: role === "regular" ? 2 + r.next() * 3 : role === "lapsed" ? 4.5 + r.next() : 2.5 + r.next() * 2, hours: [morning, Math.min(morning + 1, 12)],
       activeFrom: role === "regular" && i >= 60 ? addDays(SEED_START, r.int(0, 60)) : SEED_START, stopAfter, returnOn,
     });
   }
@@ -205,11 +213,11 @@ export function generate(seed = SEED_NUMBER): GenData {
 
   for (const date of dates()) {
     if (CLOSED_DAYS.has(date)) continue;
-    // Bakery standing order for the day. Croissants are the planted over-order.
+    // Planned pastry demand for the day: flat (no growth trend) so the promo's effect is clean.
+    const plan = pastryPlan(date);
+    // Bakery standing order. Croissants are the planted over-order; everything else is plan plus 5%.
     const stock = new Map<string, number>();
-    for (const [ext] of PASTRIES) {
-      stock.set(ext, ext === "butter-croissant" ? CROISSANT_DAILY_ORDER : Math.round(expectedPastry(date, ext) * 1.05));
-    }
+    for (const [ext] of PASTRIES) stock.set(ext, ext === "butter-croissant" ? CROISSANT_DAILY_ORDER : Math.ceil((plan.get(ext) ?? 0) * 1.05));
     bakeryDeliveries.set(date, new Map(stock));
 
     // Which regulars come in today, and when.
@@ -226,6 +234,8 @@ export function generate(seed = SEED_NUMBER): GenData {
       visitsByHour.set(hour, list);
     }
 
+    // 1. The day's orders with drinks and food.
+    const day: Array<{ order: GenOrder; lines: GenLine[]; idx: number }> = [];
     for (const hour of openHours(date)) {
       const regularsHere = visitsByHour.get(hour) ?? [];
       const others = Math.max(0, r.poisson(expectedOrders(date, hour)) - regularsHere.length);
@@ -239,9 +249,7 @@ export function generate(seed = SEED_NUMBER): GenData {
           who.push(c);
         } else who.push(null);
       }
-      // Shuffle so regulars are spread through the hour.
       for (let k = who.length - 1; k > 0; k--) { const j = r.int(0, k); [who[k], who[j]] = [who[j]!, who[k]!]; }
-
       who.forEach((customer, k) => {
         const minute = Math.min(59, Math.floor(((k + r.next()) / who.length) * 60));
         const ext = `sq-ord-${++orderSeq}`;
@@ -249,41 +257,49 @@ export function generate(seed = SEED_NUMBER): GenData {
           id: stableUuid(businessId, "order", ext), external_id: ext, state: "completed",
           closed_at: zonedTime(date, hour, minute, CAFE_TZ), customer_id: customer?.id ?? null, tax_cents: 0, tip_cents: 0,
         };
-        let idx = 0;
-        const orderLines: GenLine[] = [];
+        const entry = { order, lines: [] as GenLine[], idx: 0 };
         if (r.chance(0.92)) {
-          orderLines.push(addLine(order, date, r.weighted(drinkWeights(date)), 1, idx++));
-          if (r.chance(0.12)) orderLines.push(addLine(order, date, r.weighted(drinkWeights(date)), 1, idx++));
+          entry.lines.push(addLine(order, date, r.weighted(drinkWeights(date)), 1, entry.idx++));
+          if (r.chance(0.12)) entry.lines.push(addLine(order, date, r.weighted(drinkWeights(date)), 1, entry.idx++));
         }
-        const attach = PASTRY_ATTACH * (date >= PROMO.start ? PROMO.uplift : 1);
-        if (r.chance(attach)) {
-          const ext2 = r.weighted(PASTRIES);
-          const want = r.chance(SECOND_PASTRY) ? 2 : 1;
-          const left = stock.get(ext2) ?? 0;
-          const qty = Math.min(want, left);
-          if (qty > 0) { stock.set(ext2, left - qty); orderLines.push(addLine(order, date, ext2, qty, idx++)); }
-        }
-        if (r.chance(0.15)) orderLines.push(addLine(order, date, r.weighted([["avocado-toast", 3], ["egg-sandwich", 5], ["turkey", 2]] as const), 1, idx++));
-        if (orderLines.length === 0) orderLines.push(addLine(order, date, "drip", 1, idx++));
-
-        const net = orderLines.reduce((s, l) => s + l.net_cents, 0);
-        order.tax_cents = Math.round((net * TAX_BPS) / 10000);
-        order.tip_cents = r.chance(0.35) ? Math.round((net * r.pick([15, 18, 20])) / 100) : 0;
-        if (r.chance(0.004)) order.state = "canceled"; // voided before payment
-        orders.push(order);
-
-        if (order.state === "completed" && r.chance(0.003)) {
-          const line = orderLines[0]!;
-          refunds.push({
-            id: stableUuid(order.id, "refund"), order_id: order.id, line_item_id: line.id, external_id: `sq-ref-${ext}`,
-            quantity: line.quantity, amount_cents: line.net_cents, refunded_at: new Date(order.closed_at.getTime() + 2 * 3600_000),
-          });
-        }
-        if (!lateRefundOrder && date === "2026-09-03" && order.state === "completed") {
-          const latte = orderLines.find((l) => l.catalog_item_id === itemId(businessId, "latte"));
-          if (latte) lateRefundOrder = { order, line: latte };
-        }
+        if (r.chance(0.15)) entry.lines.push(addLine(order, date, r.weighted([["avocado-toast", 3], ["egg-sandwich", 5], ["turkey", 2]] as const), 1, entry.idx++));
+        day.push(entry);
       });
+    }
+
+    // 2. Spread the planned pastries across the day's orders (at most one pastry line per order).
+    const slots = day.map((_, i) => i);
+    for (let k = slots.length - 1; k > 0; k--) { const j = r.int(0, k); [slots[k], slots[j]] = [slots[j]!, slots[k]!]; }
+    let slot = 0;
+    for (const [ext] of PASTRIES) {
+      let left = plan.get(ext) ?? 0;
+      while (left > 0 && slot < slots.length) {
+        const qty = left >= 2 && r.chance(SECOND_PASTRY) ? 2 : 1;
+        const e = day[slots[slot++]!]!;
+        e.lines.push(addLine(e.order, date, ext, qty, e.idx++));
+        left -= qty;
+      }
+    }
+
+    // 3. Finish each order: tax, tips, voids, refunds.
+    for (const { order, lines: orderLines, idx } of day) {
+      if (orderLines.length === 0) orderLines.push(addLine(order, date, "drip", 1, idx));
+      const net = orderLines.reduce((s, l) => s + l.net_cents, 0);
+      order.tax_cents = Math.round((net * TAX_BPS) / 10000);
+      order.tip_cents = r.chance(0.35) ? Math.round((net * r.pick([15, 18, 20])) / 100) : 0;
+      if (r.chance(0.004)) order.state = "canceled"; // voided before payment
+      orders.push(order);
+      if (order.state === "completed" && r.chance(0.003)) {
+        const line = orderLines[0]!;
+        refunds.push({
+          id: stableUuid(order.id, "refund"), order_id: order.id, line_item_id: line.id, external_id: `sq-ref-${order.external_id}`,
+          quantity: line.quantity, amount_cents: line.net_cents, refunded_at: new Date(order.closed_at.getTime() + 2 * 3600_000),
+        });
+      }
+      if (!lateRefundOrder && date === "2026-09-03" && order.state === "completed") {
+        const latte = orderLines.find((l) => l.catalog_item_id === itemId(businessId, "latte"));
+        if (latte) lateRefundOrder = { order, line: latte };
+      }
     }
   }
 
