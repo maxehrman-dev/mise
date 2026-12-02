@@ -8,6 +8,9 @@ import { writeSeed } from "../src/seed/write";
 import { CROISSANT_DAILY_ORDER, DEMO_AS_OF, OAT, PASTRY_COST, PROMO } from "../src/seed/cafe";
 import { localParts, addDays } from "../src/lib/time";
 import { freshDb } from "./support/db";
+import { templateExplanation } from "../src/ai/template";
+import { explanationInput } from "../src/ai/explain";
+import { validateExplanation } from "../src/ai/validate";
 
 // Every planted problem is found with an exact dollar amount. Each amount is
 // also recomputed here, independently, from the raw generated rows.
@@ -125,6 +128,15 @@ describe("the five planted problems", () => {
       expect(f.assumption).toMatch(/^Assumes|^Counts/);
       expect(f.fix.label.length).toBeGreaterThan(5);
       expect(f.title).not.toMatch(/—/);
+    }
+  });
+});
+
+describe("plain-language explanations", () => {
+  it("every fallback template passes the same number check the AI must pass", () => {
+    for (const f of brief.findings) {
+      const text = templateExplanation(f);
+      expect(validateExplanation(text, explanationInput(f)), `${f.type}: ${text}`).toEqual({ ok: true });
     }
   });
 });
