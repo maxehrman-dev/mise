@@ -106,6 +106,21 @@ for (const [path, want] of [["/.env", 404], ["/.git/config", 404], ["/findings/0
 const html404 = await (await page.request.get(BASE + "/findings/000000000000")).text();
 log(!/at [\w.]+ \(|TypeError:|ReferenceError:|syntax error at|relation ".*" does not exist/.test(html404), "error pages show no stack traces or SQL");
 
+// 8. Early access: a bad email is named, a good one joins, the point of sale is one optional tap.
+await page.goto(BASE + "/");
+const hero = page.locator(".landing-hero");
+await hero.getByLabel("Work email").fill("not-an-email");
+await hero.getByRole("button", { name: "Get early access" }).click();
+await hero.locator("[role=alert]", { hasText: "does not look right" }).waitFor({ timeout: 15000 }).catch(() => {});
+log(await hero.locator("[role=alert]", { hasText: "does not look right" }).count() === 1, "early access names a mistyped email");
+await hero.getByLabel("Work email").fill(`probe-${Date.now()}@example.com`);
+await hero.getByRole("button", { name: "Get early access" }).click();
+await hero.locator("text=You are on the list.").waitFor({ timeout: 15000 }).catch(() => {});
+log(await hero.locator("text=You are on the list.").count() === 1, "early access confirms the signup in place");
+await hero.getByRole("button", { name: "Square" }).click();
+await hero.locator("text=Noted: Square").waitFor({ timeout: 15000 }).catch(() => {});
+log(await hero.locator("text=Noted: Square").count() === 1, "the point-of-sale answer saves with one tap");
+
 await browser.close();
 writeFileSync(".mise/audit/e2e.json", JSON.stringify(out, null, 2));
 process.exit(out.some((o) => !o.ok) ? 1 : 0);

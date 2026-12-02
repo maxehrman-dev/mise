@@ -6,7 +6,7 @@ Everything in its place. Mise is an operations analyst for independent cafés. I
 
 | Path | What it is |
 |---|---|
-| `/` | Public homepage. Its pictures are captures of the running app (`scripts/landing-shots.mjs`). |
+| `/` | Public product page with the early access form. Its pictures are captures of the running app (`scripts/landing-shots.mjs`). |
 | `/week` | Home. Week ahead forecast: day list with ranges, hours and staffing, what Mise has learned, accuracy, your plans. |
 | `/leaks` | Ranked money leaks for the last full week. Each opens a finding with its evidence rows. |
 | `/money` | Fixes you approved and the money they brought back. |

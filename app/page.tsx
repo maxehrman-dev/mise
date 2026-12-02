@@ -3,6 +3,7 @@ import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { BrandMark } from "@/ui/BrandMark";
 import { env } from "@/env";
+import { EarlyAccess } from "./EarlyAccess";
 import weekDesktop from "../public/landing/week-desktop.png";
 import weekPhone from "../public/landing/week-phone.png";
 import connect from "../public/landing/step-connect.png";
@@ -17,9 +18,10 @@ import money from "../public/landing/step-money.png";
 import moneyPhone from "../public/landing/step-money-phone.png";
 import accuracy from "../public/landing/accuracy.png";
 
-// The public homepage: what Mise is, then how it works, step by step. Every
-// picture is a capture of the running product on the sample café
-// (scripts/landing-shots.mjs). No logos, quotes or numbers we cannot show.
+// The public homepage, shaped like a product page: early access is the one
+// main action, the sandbox is a small link. Every picture is a capture of the
+// running product on the sample café (scripts/landing-shots.mjs). No logos,
+// quotes, prices or numbers we cannot show.
 
 export const metadata: Metadata = {
   title: { absolute: "Mise: know how busy next week will be" },
@@ -83,33 +85,64 @@ const RULES = [
   ["Ranges come from its own misses,", "measured on weeks the forecast had not seen. It tells you how often it landed inside them."],
 ] as const;
 
+
+interface Tier { name: string; line: string; lead?: string; items: string[] }
+
+const TIERS: Tier[] = [
+  {
+    name: "Free audit", line: "See what your numbers already say.",
+    items: ["Connect Square and upload three months of supplier invoices", "Your first ranked leaks, each with the rows behind it", "One time, to see if Mise is worth it for your café"],
+  },
+  {
+    name: "Insights", line: "Know the week before it starts.", lead: "Everything in the audit, every week, plus:",
+    items: ["Week-ahead forecast with a range for each day", "Staffing suggestions hour by hour", "Every leak, with evidence", "Monday email brief and Excel downloads"],
+  },
+  {
+    name: "Autopilot", line: "Approve a fix and Mise carries it out.", lead: "Everything in Insights, plus:",
+    items: ["Win-back texts to regulars who said yes to texts", "Shift and promotion changes, ready to approve", "Money-back tracker", "A record of every action and who approved it"],
+  },
+];
+
+const FAQ: Array<[string, string]> = [
+  ["Which point of sale does Mise work with?", "Square today. Tell us yours when you sign up; it decides what we connect next."],
+  ["Can Mise change anything in Square?", "No. Mise only reads. When it suggests a change, you approve it and make it yourself."],
+  ["How soon does the forecast work?", "It needs 56 open days of sales, including 8 of each weekday. Mise reads your last six months of Square history on the first sync, so most cafés get a forecast on day one."],
+  ["What happens to my data?", "It is used only to run Mise for your café. It is never sold and never used to train AI models."],
+  ["What is the sandbox?", "Corner Table Café, a made-up café with six months of generated sales. Click anything; nothing there is real."],
+];
+
 export default function Home() {
-  // With DEMO_MODE the sample café opens without an account. Without it, the way in is sign-in.
+  // DEMO_MODE deploys carry a sandbox: the sample café opens without an account.
   const demo = env().DEMO_MODE;
-  const cta = demo ? { href: "/week", label: "Open the sample café" } : { href: "/login", label: "Sign in to your café" };
+  const faq = demo ? FAQ : FAQ.filter(([q]) => q !== "What is the sandbox?");
   return (
     <div className="landing">
-      <header className="landing-bar">
-        <Link href="/" className="brand"><BrandMark />Mise</Link>
-        <nav className="landing-links" aria-label="Homepage">
-          <a href="#how">How it works</a>
-          {demo ? null : <Link href="/login">Sign in</Link>}
-        </nav>
+      <header className="landing-top">
+        <div className="landing-bar">
+          <Link href="/" className="brand"><BrandMark />Mise</Link>
+          <nav className="landing-links only-wide" aria-label="Homepage">
+            <a href="#how">How it works</a>
+            <a href="#plans">Plans</a>
+            <a href="#faq">Questions</a>
+          </nav>
+          <span className="landing-actions">
+            {demo ? <Link href="/week" className="sandbox-link">Try the sandbox</Link> : <Link href="/login" className="sandbox-link">Sign in</Link>}
+            <a href="#join" className="btn btn-secondary">Get early access</a>
+          </span>
+        </div>
       </header>
 
       <main id="main">
         <section className="landing-hero" aria-labelledby="hero-h">
-          <div className="landing-copy">
+          <div className="landing-copy" id="join">
+            <p className="eyebrow">For independent cafés. Early access.</p>
             <h1 id="hero-h">Know how busy next week will be, and staff for it.</h1>
             <p className="landing-lede">
-              Mise is an operations analyst for independent cafés. It reads your Square sales, staff hours and supplier invoices,
-              forecasts every day with an honest range, and tells you which shifts to change and where money is leaking.
+              Mise reads your Square sales, staff hours and supplier invoices, forecasts every day with an honest range,
+              and tells you which shifts to change and where money is leaking.
             </p>
-            <div className="row">
-              <Link className="btn btn-primary" href={cta.href}>{cta.label}</Link>
-              <a className="btn btn-text" href="#how">See how it works</a>
-            </div>
-            <p className="small muted">The pictures are Corner Table Café, a made-up café with six months of generated sales.</p>
+            <EarlyAccess id="hero" />
+            {demo ? <p className="small">Want to look first? <Link href="/week">Open the sandbox café</Link>, no sign-up.</p> : null}
           </div>
 
           <div className="showcase">
@@ -120,6 +153,7 @@ export default function Home() {
               <Image src={weekPhone} alt="The same Week ahead screen on a phone." sizes="15rem" />
             </figure>
           </div>
+          <p className="works-with small muted">Works with Square. Supplier invoices from Excel or CSV. Weather and public holidays built in. Every screen downloads to Excel.</p>
         </section>
 
         <section className="how" id="how" aria-labelledby="how-h">
@@ -170,18 +204,57 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="landing-section" id="plans" aria-labelledby="plans-h">
+          <div className="landing-inner stack-xl">
+            <div className="stack-md">
+              <h2 id="plans-h" className="landing-h2">Three ways to use Mise</h2>
+              <p className="landing-lede">Start with the free audit. Move up when the week-ahead forecast and the fixes are worth it to you.</p>
+            </div>
+            <ol className="tiers" role="list">
+              {TIERS.map((t, i) => (
+                <li key={t.name} className="tier">
+                  <span className="step-n" aria-hidden="true">{i + 1}</span>
+                  <h3 className="how-title">{t.name}</h3>
+                  <p>{t.line}</p>
+                  {t.lead ? <p className="small muted">{t.lead}</p> : null}
+                  <ul className="tier-list">
+                    {t.items.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section className="landing-section faq-section" id="faq" aria-labelledby="faq-h">
+          <div className="landing-inner faq-grid">
+            <h2 id="faq-h" className="landing-h2">Questions</h2>
+            <div className="group">
+              {faq.map(([q, a]) => (
+                <details key={q} className="faq">
+                  <summary>{q}</summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section className="landing-section landing-close" aria-labelledby="close-h">
-          <div className="landing-inner stack-md">
-            <h2 id="close-h" className="landing-h2">{demo ? "Try it on a full week of café numbers." : "Start with the week ahead."}</h2>
-            <p>{demo ? "Open the sample café and click through the forecast, the leaks and the rows behind them. No sign-up." : "Sign in, connect Square, and Mise starts learning your café the same day."}</p>
-            <div className="row"><Link className="btn btn-secondary" href={cta.href}>{cta.label}</Link></div>
+          <div className="landing-inner stack-md close-inner">
+            <h2 id="close-h" className="landing-h2">Get early access</h2>
+            <p>We are opening Mise to a small group of cafés first. Leave your email and we will write when your spot opens.</p>
+            <EarlyAccess id="close" tone="secondary" />
           </div>
         </section>
       </main>
 
       <footer className="landing-foot">
         <span className="row"><BrandMark size={20} /><span>Mise. Everything in its place.</span></span>
-        <span className="foot-links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></span>
+        <span className="foot-links">
+          {demo ? <Link href="/week">Sandbox</Link> : <Link href="/login">Sign in</Link>}
+          <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link>
+        </span>
       </footer>
     </div>
   );

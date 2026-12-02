@@ -19,6 +19,8 @@ export default function Privacy() {
         <p>To write a short explanation of a finding, Mise sends the finding&apos;s calculated numbers to Anthropic&apos;s API. It does not send customer names, phone numbers or raw sales rows.</p>
         <h2>Where data lives</h2>
         <p>Data is stored in a database where each business can only read its own rows. Square access tokens are encrypted. You can disconnect Square at any time from Connections.</p>
+        <h2>Early access list</h2>
+        <p>If you join the early access list, Mise keeps your email and, if you tell us, which point of sale you use. We use them only to write to you when your spot opens. Reply to that email to be taken off the list, and we delete your details.</p>
         <h2>Questions</h2>
         <p>Reply to any email from Mise, and a person will answer.</p>
       </section>

@@ -26,6 +26,7 @@ Read before building or changing any screen. `src/design/tokens.css` is the sour
 | `--loss` | #B5462C | money lost, always with a − sign |
 | `--loss-on-slate` | #F2A38F | money lost on the slate panel |
 
+- Logo mark: an M drawn as a trend line, 46 by 32, one forest stroke whose last rise continues past the M into an arrow. No tile in the app; the favicon puts it in linen on a forest tile.
 - At most 3 forest elements per screen: logo mark, the one primary button, the active nav item. Links inside content are ink with an underline.
 - On slate panels the primary button is linen with slate text (`btn-light`), so it still reads as the one primary.
 - Gain and loss never rely on color alone: they always carry a sign and a word ("lost", "recovered").
@@ -64,7 +65,7 @@ Read before building or changing any screen. `src/design/tokens.css` is the sour
 | Range bar | Weather-app day row. Track on linen, the range in slate, a dot for the best estimate, all days on one shared scale. An outlined bar means something new that day. |
 | Ring | Progress toward a threshold (days of evidence, history needed, days inside the range). Ink on a border-tone track; muted when checked with no effect; dashed when there is no data source. |
 | Hours table | Bars for the expected range and estimate per hour above a real table of orders, usual staff and needed staff. Changed hours are slate cells with linen text. |
-| Homepage | Linen hero with a 56px headline, one primary button, and real product captures in a slate frame (desktop plus phone). Then "How Mise works": a row of five step links, then five numbered steps on white, text beside a capture, alternating sides (stacked on phones, with phone captures). A slate band for the evidence rules, and a closing section with a secondary button so the page keeps one primary. |
+| Homepage | A product page. A sticky linen bar: brand, three section links (wide screens only), a small "Try the sandbox" text link and a secondary "Get early access" button. The hero: eyebrow, 56px headline, one-sentence lede, the early access form (one email field and the page's only primary button), then a one-line sandbox link. Real product captures in a slate frame. "How Mise works" in five numbered steps on white, the slate evidence band, three tier cards with what each includes and no prices, a questions list of disclosure rows, and a closing early access form with a secondary button. |
 | States (screens) | Loading: skeleton in the final layout's shape, with a line saying what is loading. Empty: what goes here, why it is empty, the action that fills it. Error: what happened, what to do next, a retry. Stale: a banner naming the source and how old the data is. |
 
 ## Motion

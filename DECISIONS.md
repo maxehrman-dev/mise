@@ -103,6 +103,8 @@ Every ambiguity found in the build brief, the decision made, and why. Where a lo
 73. **Four tabs: Week, Leaks, Money, Connections.** The forecast is the home screen at `/week`; the old brief is `/leaks`. Tabs carry a drawn icon and a label.
 74. **The public homepage at `/` is the first thing a visitor sees, and it walks through how Mise works in five steps** (connect, learn, plan, fix, track), each beside a capture of that screen, with phone-sized captures on phones. It shows only captures of the running product (`scripts/landing-shots.mjs`). No logos, quotes, customer counts or invented results. Its main button opens the sample café when `DEMO_MODE` is on, and sign-in otherwise.
 75. **Owners enter their own plans** (promotions, pop-ups, new products, events, school breaks, closures) on the Week screen. A closure forecasts zero; anything else is measured once it has run, not assumed.
+76. **The homepage is a product page, and early access is its one main action.** The form is one email field and one button; nothing else is required. After joining, one optional tap says which point of sale the café uses, which decides what Mise connects after Square. The sandbox is a small link in the bar and under the form, not a second big button. Signups go to a `waitlist` table that only the server can read or write; joining twice is not an error and does not reveal whether an email was already there. Limits: 10 tries per network per hour, plus a hidden field that bots fill in.
+77. **Tiers without prices.** The page shows the three ways to use Mise (free audit, Insights, Autopilot) and what each includes, but no prices until they are set. No tier is singled out as the one to pick.
 
 ## Logic rules that do not fully apply yet
 
