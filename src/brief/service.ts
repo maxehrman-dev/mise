@@ -4,6 +4,7 @@ import { db } from "@/db";
 import type { Session } from "@/auth/session";
 import { loadDataset, type Dataset } from "@/findings/dataset";
 import { computeBrief, type Brief } from "@/findings/engine";
+import { computeForecast, type Forecast } from "@/forecast/engine";
 import type { Finding } from "@/findings/types";
 
 // The brief for a business, computed in code and cached per data version: a new
@@ -19,6 +20,7 @@ export interface BriefView extends Brief {
   actions: Map<string, ActionInfo>; // finding key -> open action
   squareSyncedAt: Date | null;
   stale: boolean;
+  forecast: Forecast;
 }
 
 const g = globalThis as unknown as { __miseBrief?: Map<string, { version: string; view: Promise<BriefView> }> };
@@ -31,7 +33,9 @@ async function version(session: Session): Promise<string> {
             (select count(*) from invoice_lines where business_id = $1) as i,
             (select count(*) from ingredient_mappings where business_id = $1) as m,
             (select max(created_at) from actions where business_id = $1) as a,
-            (select count(*) from action_messages where business_id = $1) as am`, [session.businessId]));
+            (select count(*) from action_messages where business_id = $1) as am,
+            (select count(*) from planned_events where business_id = $1) as pe,
+            (select max(fetched_at) from weather_days where business_id = $1) as w`, [session.businessId]));
   return JSON.stringify(v) + session.now.toISOString().slice(0, 13);
 }
 
@@ -49,9 +53,10 @@ export async function getBrief(session: Session): Promise<BriefView> {
       return { ds, actions: rows, square: sq };
     });
     const brief = computeBrief(ds, session.now);
+    const forecast = computeForecast(ds, session.now);
     const syncedAt = square?.last_synced_at ?? null;
     return {
-      ...brief, ds,
+      ...brief, ds, forecast,
       actions: new Map(actions.map((a) => [a.finding_key, { id: a.id, kind: a.kind, status: a.status, approvedAt: a.approved_at, payload: a.payload }])),
       squareSyncedAt: syncedAt,
       stale: !syncedAt || square?.status !== "connected" || session.now.getTime() - syncedAt.getTime() > 48 * 3600_000,

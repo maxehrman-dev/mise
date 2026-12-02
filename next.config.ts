@@ -28,7 +28,7 @@ const config: NextConfig = {
   agentRules: false,
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
-  serverExternalPackages: ["@electric-sql/pglite", "postgres", "square", "twilio"],
+  serverExternalPackages: ["@electric-sql/pglite", "postgres", "square", "twilio", "exceljs"],
   // Migrations are read from disk at runtime; make sure Vercel ships them with every function.
   outputFileTracingIncludes: { "/**": ["./supabase/**/*.sql"] },
   async headers() {

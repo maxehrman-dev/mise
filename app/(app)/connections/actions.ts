@@ -91,3 +91,17 @@ export async function saveMatch(input: unknown): Promise<MatchState> {
   revalidatePath("/", "layout");
   return { ok: true };
 }
+
+/** Turns an uploaded .xlsx into CSV text for the same mapping and checks as a CSV upload. */
+export async function convertSpreadsheet(base64: string): Promise<{ ok: true; csv: string; sheet: string } | { ok: false; message: string }> {
+  const session = await getSession();
+  if (!session) return { ok: false, message: "Your session ended. Sign in again, then upload the file." };
+  if (base64.length > Math.ceil((MAX_UPLOAD_BYTES * 4) / 3) + 8) return { ok: false, message: "This file is larger than 2 MB. Split it by month and upload each part." };
+  try {
+    const { xlsxToCsv } = await import("@/excel/read");
+    const out = await xlsxToCsv(Buffer.from(base64, "base64"));
+    return { ok: true, csv: out.csv, sheet: out.sheet };
+  } catch (err) {
+    return { ok: false, message: err instanceof Error ? err.message : "Mise could not read this workbook." };
+  }
+}

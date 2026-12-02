@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { FIELD_LABELS, guessColumnMap, parseCsv, type ColumnMap } from "@/connectors/invoices/columns";
-import { uploadInvoices, type UploadState } from "./actions";
+import { convertSpreadsheet, uploadInvoices, type UploadState } from "./actions";
 import { safeAction } from "@/ui/safeAction";
 
 const REQUIRED: (keyof ColumnMap)[] = ["invoiceNumber", "invoiceDate", "sku", "description", "quantity"];
@@ -22,9 +22,17 @@ export function InvoiceUpload({ suppliers, primary }: { suppliers: string[]; pri
     setFile(null);
     if (!f) return;
     if (f.size > MAX_BYTES) { setFileError("This file is larger than 2 MB. Split it by month and upload each part."); return; }
-    const text = await f.text();
+    let text: string;
+    if (/\.xlsx$/i.test(f.name)) {
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const res = await safeAction(() => convertSpreadsheet(btoa(bin)), (message) => ({ ok: false as const, message }));
+      if (!res.ok) { setFileError(res.message); return; }
+      text = res.csv;
+    } else text = await f.text();
     const { headers, rows } = parseCsv(text);
-    if (headers.length < 3 || rows.length === 0) { setFileError("This does not look like a CSV with a header row. Export the invoice as CSV and try again."); return; }
+    if (headers.length < 3 || rows.length === 0) { setFileError("This file has no header row with data under it. Check the first sheet, or use the invoice template."); return; }
     setFile({ name: f.name, text, headers, preview: rows.slice(0, 3) });
     setMap(guessColumnMap(headers));
   }
@@ -48,10 +56,10 @@ export function InvoiceUpload({ suppliers, primary }: { suppliers: string[]; pri
           <datalist id="supplier-names">{suppliers.map((s) => <option key={s} value={s} />)}</datalist>
         </div>
         <div className="field">
-          <span className="label" id="invoice-file-label">Invoice file (CSV, up to 2 MB)</span>
+          <span className="label" id="invoice-file-label">Invoice file (Excel or CSV, up to 2 MB)</span>
           <div className="file-pick">
-            <input id="invoice-file" type="file" accept=".csv,text/csv" aria-labelledby="invoice-file-label" onChange={(e) => choose(e.target.files?.[0])} />
-            <label htmlFor="invoice-file" className="btn btn-secondary">Choose a CSV file</label>
+            <input id="invoice-file" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-labelledby="invoice-file-label" onChange={(e) => choose(e.target.files?.[0])} />
+            <label htmlFor="invoice-file" className="btn btn-secondary">Choose a CSV or Excel file</label>
             <span className="small muted">{file ? file.name : "No file chosen"}</span>
           </div>
           {fileError ? <span className="field-error" role="alert">{fileError}</span> : null}
