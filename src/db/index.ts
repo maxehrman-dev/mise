@@ -18,8 +18,9 @@ export function db(): Promise<Db> {
       const [has] = await d.query<{ n: number }>(`select count(*)::int as n from businesses`);
       log.info("db.open", { pid: process.pid, dir, businesses: has?.n ?? 0 });
       if (!has?.n) {
-        const { writeSeed } = await import("@/seed/write");
+        const { writeSeed, writeCardSeed } = await import("@/seed/write");
         await writeSeed(d);
+        await writeCardSeed(d);
       }
       return d;
     }

@@ -178,7 +178,7 @@ describe("edge cases", () => {
   });
 
   it("a refund issued four weeks later comes off the original sale", () => {
-    const line = ds.lines.find((l) => l.orderId === g.facts.lateRefund.orderId && l.itemId === itemId("Latte"))!;
+    const line = ds.lines.find((l) => l.orderId === g.facts.lateRefund!.orderId && l.itemId === itemId("Latte"))!;
     expect(line.date).toBe("2026-09-03");
     expect(netUnits(line)).toBe(0);
   });

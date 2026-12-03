@@ -15,6 +15,8 @@ const PAGES = (process.env.PAGES ?? "/,/how-it-works,/connects,/plans,/questions
   await b.close();
   PAGES.splice(3, 0, ...[...new Set(links)]);
 }
+// The second sample business: the card shop's own screens and its findings.
+const CARD_PAGES = (process.env.CARD_PAGES ?? "/week,/drops,/inventory,/leaks,/money,/onboarding").split(",").filter(Boolean);
 const VIEWPORTS = [{ name: "desktop", width: 1280, height: 900 }, { name: "mobile", width: 390, height: 844 }];
 const BANNED = /—|\b(unlock\w*|supercharg\w*|seamless\w*|revolutioni[sz]\w*|ai-powered|lorem|ipsum|coming soon)\b/i;
 const FAMILIES = ["Newsreader", "IBM Plex Sans"];
@@ -25,7 +27,19 @@ const failures = [];
 
 for (const vp of VIEWPORTS) {
   const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1 });
-  for (const path of PAGES) {
+  const runs = [{ biz: "", pages: PAGES }, { biz: "cards-", pages: CARD_PAGES }];
+  for (const run of runs) {
+  if (run.biz) {
+    const p = await ctx.newPage();
+    await p.goto(BASE + "/week", { waitUntil: "networkidle" });
+    await p.getByRole("button", { name: /Switch to Dugout/ }).first().click();
+    await p.locator(".sidebar-foot > .strong, .mobile-brand > .strong").filter({ hasText: "Dugout" }).filter({ visible: true }).first().waitFor({ timeout: 30000 });
+    await p.goto(BASE + "/leaks", { waitUntil: "networkidle" });
+    const links = await p.$$eval("a.leak", (as) => as.map((a) => new URL(a.href).pathname));
+    run.pages.push(...new Set(links));
+    await p.close();
+  }
+  for (const path of run.pages) {
     const page = await ctx.newPage();
     const errors = [];
     const fontHosts = [];
@@ -34,7 +48,7 @@ for (const vp of VIEWPORTS) {
     page.on("request", (r) => { if (/fonts\.(googleapis|gstatic)\.com/.test(r.url())) fontHosts.push(r.url()); });
     await page.goto(BASE + path, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
-    const slug = path.replace(/\W+/g, "-").replace(/^-|-$/g, "") || "brief";
+    const slug = run.biz + (path.replace(/\W+/g, "-").replace(/^-|-$/g, "") || "brief");
     await page.screenshot({ path: `screenshots/${slug}-${vp.name}.png`, fullPage: true });
 
     const r = await page.evaluate(({ BANNED_SRC, FAMILIES, mobile }) => {
@@ -80,7 +94,8 @@ for (const vp of VIEWPORTS) {
       if (mobile) {
         for (const el of document.querySelectorAll("a, button, input, select")) {
           if (!visible(el) || el.closest("p, li .small, td") && el.tagName === "A") continue;
-          const b = el.getBoundingClientRect();
+          // A radio or checkbox inside a card label is hit through the label.
+          const b = (el.type === "radio" || el.type === "checkbox") && el.closest("label") ? el.closest("label").getBoundingClientRect() : el.getBoundingClientRect();
           if (el.type !== "checkbox" && el.type !== "file" && b.height < 43.5) out.issues.push(`tap target ${Math.round(b.height)}px: ${el.tagName.toLowerCase()} "${(el.textContent || el.getAttribute("aria-label") || el.id).trim().slice(0, 30)}"`);
         }
       }
@@ -90,10 +105,11 @@ for (const vp of VIEWPORTS) {
     const issues = [...new Set(r.issues)];
     if (errors.length) issues.push(`console errors: ${errors.slice(0, 3).join(" | ")}`);
     if (fontHosts.length) issues.push("requests to Google font servers");
-    console.log(`${issues.length ? "FAIL" : "PASS"}  ${vp.name.padEnd(7)} ${path}`);
+    console.log(`${issues.length ? "FAIL" : "PASS"}  ${vp.name.padEnd(7)} ${run.biz}${path}`);
     for (const i of issues) console.log(`        ${i}`);
     if (issues.length) failures.push(path);
     await page.close();
+  }
   }
   await ctx.close();
 }

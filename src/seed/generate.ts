@@ -38,7 +38,7 @@ export interface GenMapping {
 }
 
 export interface GenData {
-  business: { id: string; name: string; timezone: string; settings: Record<string, number> };
+  business: { id: string; name: string; timezone: string; settings: Record<string, unknown> };
   location: { id: string; external_id: string; name: string };
   catalog: Array<{ id: string; external_id: string; name: string; category: string; current_price_cents: number; is_deleted: boolean }>;
   customers: GenCustomer[];
@@ -49,12 +49,14 @@ export interface GenData {
   shifts: GenShift[];
   invoices: InvoiceFile[];
   mappings: GenMapping[];
-  earlierWinback: { sentAt: Date; customerIds: string[] };
+  earlierWinback: { sentAt: Date; customerIds: string[] } | null;
+  /** The win-back text this business sends, with {first} for the first name. */
+  winbackTemplate: string;
   weather: SampleWeather[];
-  events: Array<{ kind: "promo" | "collab" | "product_launch"; title: string; starts_on: string; ends_on: string }>;
+  events: Array<{ kind: "promo" | "collab" | "product_launch" | "event" | "drop"; title: string; starts_on: string; ends_on: string }>;
   facts: {
     lapsedCustomerIds: string[];
-    lateRefund: { orderId: string; refundedAt: Date };
+    lateRefund: { orderId: string; refundedAt: Date } | null;
   };
 }
 
@@ -458,7 +460,7 @@ export function generate(seed = SEED_NUMBER): GenData {
 
   return {
     business: { id: businessId, name: CAFE_NAME, timezone: CAFE_TZ, settings: {
-      salesPerLaborHourCents: SALES_PER_LABOR_HOUR_CENTS, wasteAllowance: WASTE_ALLOWANCE, wasteFlag: WASTE_FLAG, lat: CAFE_LOCATION.lat, lng: CAFE_LOCATION.lng } },
+      kind: "cafe", salesPerLaborHourCents: SALES_PER_LABOR_HOUR_CENTS, wasteAllowance: WASTE_ALLOWANCE, wasteFlag: WASTE_FLAG, lat: CAFE_LOCATION.lat, lng: CAFE_LOCATION.lng } },
     weather: sampleWeather(seed),
     events: [
       { kind: "product_launch", title: "Pumpkin Spice Latte (seasonal)", starts_on: "2026-09-15", ends_on: "2026-11-15" },
@@ -468,6 +470,7 @@ export function generate(seed = SEED_NUMBER): GenData {
     location: { id: locationId, external_id: "sq-loc-main", name: "Elm Street" },
     catalog, customers, orders, lines, refunds, team, shifts, invoices, mappings,
     earlierWinback: { sentAt: zonedTime(EARLIER_WINBACK.date, EARLIER_WINBACK.hour, 0, CAFE_TZ), customerIds: earlier },
+    winbackTemplate: "Hi {first}, we have missed you at Corner Table. Your next drink is on us this week. Reply STOP to opt out.",
     facts: {
       lapsedCustomerIds: regulars.filter((x) => x.c.role === "lapsed").map((x) => x.c.id),
       lateRefund: { orderId: late.order.id, refundedAt: lateRefundAt },

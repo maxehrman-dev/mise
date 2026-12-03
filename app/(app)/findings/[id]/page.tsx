@@ -92,7 +92,7 @@ export default async function FindingPage({ params }: { params: Promise<{ id: st
                 <span className="small muted">Approved {formatWhen(action.approvedAt, session.timezone, session.now).toLowerCase()}. {isWinback ? "Mise tracks who comes back within 30 days." : "Mise checks the result after 2 weeks of new sales."} <Link href="/money">See money tracker</Link></span>
               </div>
             ) : isWinback ? (
-              <Winback findingId={id} template={defaultTemplate(session.businessName)} demo={env().features.sms === "stub"}
+              <Winback findingId={id} template={defaultTemplate(session.businessName, session.kind)} demo={env().features.sms === "stub"}
                 recipients={recipients.map((r) => ({ id: r.id, name: r.name, send: r.send, reason: r.reason }))}
                 quietHoursNote={win.sendNow ? null : `It is outside 8am to 9pm, so texts wait until ${formatWhen(win.at, session.timezone, session.now).toLowerCase()}.`} />
             ) : (

@@ -87,8 +87,8 @@ describe("seed: Corner Table Café", () => {
     const names = new Set(g.lines.filter((l) => l.catalog_item_id === itemId("Cinnamon Roll")).map((l) => l.name_at_sale));
     expect(names).toEqual(new Set(["Morning Bun", "Cinnamon Roll"]));
     expect(g.catalog.find((c) => c.name === "Pumpkin Spice Latte")!.is_deleted).toBe(true);
-    const sale = orderById.get(g.facts.lateRefund.orderId)!;
-    expect((g.facts.lateRefund.refundedAt.getTime() - sale.closed_at.getTime()) / 86_400_000).toBeGreaterThan(20);
+    const sale = orderById.get(g.facts.lateRefund!.orderId)!;
+    expect((g.facts.lateRefund!.refundedAt.getTime() - sale.closed_at.getTime()) / 86_400_000).toBeGreaterThan(20);
   });
 
   it("uses only fictional 555-01xx phone numbers (no real customer data)", () => {

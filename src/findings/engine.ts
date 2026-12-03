@@ -5,9 +5,19 @@ import { supplierCost } from "./supplierCost";
 import { promoLoss } from "./promoLoss";
 import { lapsedRegulars } from "./lapsedRegulars";
 import { waste } from "./waste";
+import { underpricedSingles } from "./underpricedSingles";
+import { sealedValue } from "./sealedValue";
 import type { Finding, FindingResult } from "./types";
 
 export const MODULES = [supplierCost, promoLoss, waste, overstaffing, lapsedRegulars];
+/** Checks that only make sense for businesses that keep singles and sealed product. */
+export const COLLECTIBLE_MODULES = [underpricedSingles, sealedValue];
+
+/** Which checks run for a business. A card shop never throws out stale stock, so waste is off. */
+export function modulesFor(ds: Dataset) {
+  if (ds.collect) return [supplierCost, promoLoss, overstaffing, lapsedRegulars, ...COLLECTIBLE_MODULES];
+  return MODULES;
+}
 
 export interface Brief {
   end: string; // last day of data used
@@ -21,7 +31,7 @@ export interface Brief {
 
 export function computeBrief(ds: Dataset, asOf: Date): Brief {
   const ctx = makeCtx(ds, asOf);
-  const results = MODULES.map((m) => m(ctx));
+  const results = modulesFor(ds).map((m) => m(ctx));
   const findings = results.flatMap((r) => (r.status === "finding" ? [r.finding] : [])).sort((a, b) => b.impactCents - a.impactCents);
   const costFindings = findings.filter((f) => f.impactKind === "cost");
   const salesFindings = findings.filter((f) => f.impactKind === "sales");

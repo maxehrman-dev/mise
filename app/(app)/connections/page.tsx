@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/auth/session";
@@ -52,7 +53,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
     <div className="stack-lg">
       <header className="page-head">
         <h1>Connections</h1>
-        <p className="lede">Where Mise gets your numbers, and how fresh they are.</p>
+        <p className="lede">Where Mise gets your numbers, and how fresh they are. Not sure what to connect? <Link href="/onboarding">Answer six questions</Link> for a plan made for your kind of business.</p>
       </header>
 
       {notice ? <div className={`notice ${notice.bad ? "notice-bad" : ""}`} role="status"><span className="strong">{notice.text}</span></div> : null}

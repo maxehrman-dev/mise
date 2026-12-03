@@ -1,5 +1,6 @@
 import type { Sql } from "@/db/client";
 import { localParts } from "@/lib/time";
+import { loadCollect, type Collect } from "@/collectibles/data";
 
 // Everything the findings need for one business, loaded once. Orders after the
 // last complete sync (data_complete_through) are excluded, so a partial sync
@@ -41,6 +42,10 @@ export interface Dataset {
   weather: Map<string, { kind: "actual" | "forecast"; precipTenthsMm: number; maxTenthsC: number; source: string }>;
   events: Array<{ id: string; kind: string; title: string; startsOn: string; endsOn: string }>;
   location: { lat: number; lng: number } | null;
+  /** Business type from onboarding: "cafe", "collectibles", ... */
+  kind?: string;
+  /** Sealed product, singles and market prices, for businesses that track them. */
+  collect?: Collect;
 }
 
 export async function loadDataset(sql: Sql, businessId: string): Promise<Dataset> {
@@ -100,7 +105,10 @@ export async function loadDataset(sql: Sql, businessId: string): Promise<Dataset
   });
 
   const s = b.settings ?? {};
+  const collect = await loadCollect(sql, businessId, s as Record<string, unknown>);
   return {
+    kind: typeof (s as Record<string, unknown>).kind === "string" ? String((s as Record<string, unknown>).kind) : "cafe",
+    collect,
     businessId, timezone: tz,
     settings: {
       salesPerLaborHourCents: Number(s.salesPerLaborHourCents ?? 9000),

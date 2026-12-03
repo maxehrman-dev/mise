@@ -1,5 +1,5 @@
 // Words for the public site, in one place so the pages stay consistent.
-// Written for any independent small business; the sandbox happens to be a café.
+// Written for any independent small business; the sandbox has a café and a card shop.
 
 export const NAV = [
   { href: "/how-it-works", label: "How it works" },
@@ -33,12 +33,12 @@ export const TIERS: Tier[] = [
 ];
 
 export const FAQ: Array<[string, string]> = [
-  ["Is Mise only for cafés?", "No. It is for independent businesses that sell through a point of sale and buy supplies: cafés, bakeries, shops, tailors. The sandbox is a café because that was the first sample business."],
+  ["Is Mise only for cafés?", "No. It is for independent businesses that sell through a point of sale and buy supplies: cafés, bakeries, shops, card shops, tailors. Each type gets its own screens: a card shop gets Drops and Inventory, a café gets Supplies. The sandbox has one of each."],
   ["Does Mise only use Square?", "Square is the first point of sale it reads. Sales alone are not enough, so Mise also uses supplier invoices, your supply counts and deliveries, and your plans. What it connects to lists every source and which ones work today."],
   ["Which point of sale does Mise work with?", "Square today. Tell us yours when you sign up; it decides what we connect next."],
   ["Can Mise change anything in Square?", "No. Mise only reads. When it suggests a change, you approve it and make it yourself."],
   ["How soon does the forecast work?", "It needs 56 open days of sales, including 8 of each weekday. Mise reads your last six months of history on the first sync, so most businesses get a forecast on day one."],
   ["Do I have to count everything?", "No. Count only what you reorder and would hate to run out of. Two counts a few days apart are enough for Mise to learn how fast each one goes."],
   ["What happens to my data?", "It is used only to run Mise for your business. It is never sold and never used to train AI models."],
-  ["What is the sandbox?", "Corner Table Café, a made-up café with six months of generated sales, supplies and deliveries. Click anything; nothing there is real."],
+  ["What is the sandbox?", "Two made-up businesses with six months of generated data: Corner Table Café, and Dugout Cards & Collectibles, a sports card shop with releases, singles and sealed boxes. Switch between them from the sidebar. Click anything; nothing there is real, including the card products and players."],
 ];

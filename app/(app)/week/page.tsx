@@ -13,6 +13,7 @@ import { ApproveStaffing } from "./ApproveStaffing";
 import { Plans, type PlanRow } from "./Plans";
 import Link from "next/link";
 import { getSupplies } from "@/supplies/view";
+import { dropsView } from "@/collectibles/drops";
 import { qty, supplyNote } from "@/supplies/engine";
 import type { Drop } from "./WeekPlanner";
 
@@ -31,6 +32,7 @@ export default async function WeekPage() {
     (drops[date] ??= []).push({ supplier: d.supplier, window: d.window, lines: d.lines.map((l) => `${qty(l.qty)} ${l.unit} ${l.name.toLowerCase()}`).join(", ") });
   }
   const running = sup.supplies.filter((x) => x.status === "short" || x.status === "order");
+  const nextDrop = dropsView(b.ds, b.end)?.upcoming.find((u) => !b.actions.has(`drop:${u.product.key}`) && u.decideBy <= addDays(today, 7));
 
   const plans: PlanRow[] = b.ds.events
     .filter((e) => e.endsOn >= today)
@@ -68,6 +70,14 @@ export default async function WeekPage() {
           <span className="strong">{running.length === 1 ? `${running[0]!.name} needs ordering` : `${running.length} supplies need ordering`}</span>
           {running.slice(0, 2).map((x) => <span key={x.id} className="small">{x.name}: {supplyNote(x, today)}</span>)}
           <Link href="/supplies" className="btn-link">Open Supplies</Link>
+        </div>
+      ) : null}
+
+      {nextDrop ? (
+        <div className="notice" role="status">
+          <span className="strong">{nextDrop.product.name}: decide {nextDrop.decideBy <= today ? "today" : `by ${formatDate(nextDrop.decideBy, { weekday: "long" })}`}</span>
+          <span className="small">Mise suggests {nextDrop.cases} of the {nextDrop.product.offered} cases offered, from {nextDrop.product.preorders} preorders and how your past releases sold.</span>
+          <Link href="/drops" className="btn-link">Open Drops</Link>
         </div>
       ) : null}
 

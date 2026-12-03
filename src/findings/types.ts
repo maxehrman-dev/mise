@@ -1,7 +1,7 @@
 // The shape every finding module returns. Numbers are computed in code;
 // the AI only ever receives a finding to explain, never to calculate.
 
-export type FindingType = "overstaffing" | "supplier_cost" | "promo_loss" | "lapsed_regulars" | "waste";
+export type FindingType = "overstaffing" | "supplier_cost" | "promo_loss" | "lapsed_regulars" | "waste" | "underpriced_singles" | "sealed_value";
 export type ActionKind = "schedule_change" | "price_change" | "end_promo" | "winback" | "order_change";
 
 export interface ChartSeries { key: string; label: string; role: "primary" | "context" }
@@ -23,7 +23,7 @@ export interface EvidenceTable {
   sourceCount: number;
   sourceLabel: string;
   /** Ids of every source row, so "See why" and the CSV export can trace them. */
-  sourceIds: { table: "order_line_items" | "shifts" | "invoice_lines" | "orders" | "customers"; ids: string[] };
+  sourceIds: { table: "order_line_items" | "shifts" | "invoice_lines" | "orders" | "customers" | "inventory_items"; ids: string[] };
 }
 
 export interface Finding {
@@ -55,4 +55,6 @@ export const FINDING_LABELS: Record<FindingType, string> = {
   promo_loss: "Promotions",
   lapsed_regulars: "Regulars who stopped coming",
   waste: "Over-ordering",
+  underpriced_singles: "Singles priced under market",
+  sealed_value: "Sealed boxes losing value",
 };

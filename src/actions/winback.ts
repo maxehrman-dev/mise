@@ -8,9 +8,13 @@ import { addDays, localParts, zonedTime } from "@/lib/time";
 export const STOP_LINE = "Reply STOP to opt out.";
 export const MAX_LENGTH = 320;
 
-export function defaultTemplate(businessName: string): string {
-  const short = businessName.replace(/\s+caf[eé]$/i, "");
-  return `Hi {first}, we have missed you at ${short}. Your next drink is on us this week. ${STOP_LINE}`;
+/** The suggested text, in the words this kind of business would use. The owner edits it before sending. */
+export function defaultTemplate(businessName: string, kind = "cafe"): string {
+  const short = businessName.replace(/\s+caf[eé]$/i, "").replace(/\s+(&|and)\s+.*$/i, "").replace(/\s+cards$/i, "");
+  if (kind === "cafe") return `Hi {first}, we have missed you at ${short}. Your next drink is on us this week. ${STOP_LINE}`;
+  if (kind === "collectibles") return `Hi {first}, it has been a while at ${short}. New releases are in this week and we set one aside for regulars. ${STOP_LINE}`;
+  if (kind === "restaurant") return `Hi {first}, we have missed you at ${short}. Come in this week and dessert is on us. ${STOP_LINE}`;
+  return `Hi {first}, we have missed you at ${short}. Stop by this week and say hello. ${STOP_LINE}`;
 }
 
 export function renderMessage(template: string, displayName: string): string {

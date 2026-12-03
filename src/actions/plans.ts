@@ -32,6 +32,7 @@ export async function approveStaffing(sql: Sql, args: { businessId: string; user
 export const PLAN_KINDS = {
   promo: "Promotion",
   product_launch: "New product",
+  drop: "Drop or release day",
   collab: "Collab or pop-up",
   event: "Local event",
   school_break: "School break",

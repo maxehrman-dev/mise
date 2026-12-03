@@ -24,6 +24,18 @@ export const SuppliesIcon = ({ size = 22 }: P) => svg(size, <>
   <path d="m3.5 8 8.5 4 8.5-4M12 12v8.5" />
 </>);
 
+export const DropsIcon = ({ size = 22 }: P) => svg(size, <>
+  <rect x="4" y="4.5" width="16" height="16" rx="2.5" />
+  <path d="M4 9.5h16M8.5 3v3M15.5 3v3" />
+  <path d="m12 12.5 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4 1.2-2.4Z" />
+</>);
+
+export const InventoryIcon = ({ size = 22 }: P) => svg(size, <>
+  <rect x="5" y="3.5" width="11" height="15" rx="1.5" />
+  <path d="M8 21h10.5a1.5 1.5 0 0 0 1.5-1.5V7" />
+  <path d="M8 8h5M8 11h5" />
+</>);
+
 export const LeaksIcon = ({ size = 22 }: P) => svg(size, <>
   <path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10Z" />
   <path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5" />

@@ -6,6 +6,7 @@ import { hourLabel } from "@/lib/time";
 import { FINDING_LABELS } from "@/findings/types";
 import { getSupplies } from "@/supplies/view";
 import { supplyNote } from "@/supplies/engine";
+import { getCollectibles } from "@/collectibles/view";
 
 const STATUS: Record<string, string> = { learned: "Learned", learning: "Learning", no_effect: "No clear effect", not_connected: "Not connected", first_time: "First time", seen: "Seen" };
 
@@ -42,6 +43,43 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
       { key: "supply", header: "Supply", width: 22 }, { key: "qty", header: "Amount", format: "decimal" }, { key: "unit", header: "Unit" }],
       rows: s.upcoming.flatMap((d) => d.lines.map((l) => ({ date: d.expectedOn, window: d.window ?? "", supplier: d.supplier, supply: l.name, qty: n(l.qty), unit: l.unit }))) };
     return xlsxResponse(await toXlsx([onHand, deliveries], meta), "mise-supplies.xlsx");
+  }
+
+  if (kind === "drops.xlsx" || kind === "inventory.xlsx") {
+    const { drops, inventory } = await getCollectibles(session);
+    if (kind === "drops.xlsx") {
+      if (!drops) return new Response("No releases yet.", { status: 404 });
+      const upcoming: Sheet = { name: "Coming up", note: "Recommendations are computed from your past releases. Mise does not place orders.",
+        columns: [{ key: "name", header: "Release", width: 40 }, { key: "release", header: "Release day", format: "date" }, { key: "decide", header: "Decide by", format: "date" },
+          { key: "offered", header: "Cases offered", format: "int" }, { key: "cases", header: "Take", format: "int" }, { key: "boxes", header: "Boxes", format: "int" },
+          { key: "cost", header: "Cost per box", format: "money" }, { key: "price", header: "Tag", format: "money" }, { key: "preorders", header: "Preorders", format: "int" },
+          { key: "demand", header: "Demand, 6 weeks", format: "int" }, { key: "why", header: "Why", width: 120 }],
+        rows: drops.upcoming.map((u) => ({ name: u.product.name, release: u.product.releaseOn, decide: u.decideBy, offered: u.product.offered, cases: u.cases, boxes: u.boxes,
+          cost: u.product.boxCost, price: u.price, preorders: u.product.preorders, demand: u.demand6w, why: u.reasons.join(" ") })) };
+      const past: Sheet = { name: "Past releases",
+        columns: [{ key: "name", header: "Release", width: 40 }, { key: "release", header: "Release day", format: "date" }, { key: "preorders", header: "Preorders", format: "int" },
+          { key: "received", header: "Took", format: "int" }, { key: "day1", header: "First day", format: "int" }, { key: "sold14", header: "Sold, 2 weeks", format: "int" },
+          { key: "sold", header: "Sold", format: "int" }, { key: "broken", header: "Opened for breaks", format: "int" }, { key: "left", header: "Left", format: "int" },
+          { key: "turned", header: "Asked after sellout", format: "int" }, { key: "cost", header: "Cost per box", format: "money" }, { key: "tag", header: "Tag", format: "money" },
+          { key: "market", header: "Market now", format: "money" }, { key: "result", header: "Result", width: 40 }],
+        rows: drops.past.map((r) => ({ name: r.product.name, release: r.product.releaseOn, preorders: r.product.preorders, received: r.received, day1: r.soldDay1, sold14: r.sold14,
+          sold: r.sold, broken: r.broken, left: r.onHand, turned: r.turnedAway, cost: r.product.boxCost, tag: r.product.list, market: r.marketNow, result: r.verdict.text })) };
+      return xlsxResponse(await toXlsx([upcoming, past], meta), "mise-drops.xlsx");
+    }
+    if (!inventory) return new Response("No inventory yet.", { status: 404 });
+    const under: Sheet = { name: "Tagged under market", note: "New tag is 95% of market, so the card still moves.",
+      columns: [{ key: "title", header: "Card", width: 60 }, { key: "tagged", header: "Tagged", format: "date" }, { key: "tag", header: "Tag", format: "money" },
+        { key: "market", header: "Market", format: "money" }, { key: "suggest", header: "New tag", format: "money" }],
+      rows: inventory.underpriced.map((x) => ({ title: x.title, tagged: x.pricedOn, tag: x.list, market: x.market, suggest: x.suggest })) };
+    const aging: Sheet = { name: "Over 120 days",
+      columns: [{ key: "title", header: "Card", width: 60 }, { key: "days", header: "Days", format: "int" }, { key: "cost", header: "Cost", format: "money" },
+        { key: "tag", header: "Tag", format: "money" }, { key: "market", header: "Market", format: "money" }, { key: "suggest", header: "Try", format: "money" }],
+      rows: inventory.aging.map((x) => ({ title: x.title, days: x.days, cost: x.cost, tag: x.list, market: x.market, suggest: x.suggest })) };
+    const sealed: Sheet = { name: "Sealed",
+      columns: [{ key: "name", header: "Box", width: 40 }, { key: "onHand", header: "On hand", format: "int" }, { key: "cost", header: "Cost", format: "money" },
+        { key: "market", header: "Market", format: "money" }, { key: "sold", header: "Sold, 4 weeks", format: "int" }],
+      rows: inventory.sealed.map((x) => ({ name: x.product.name, onHand: x.onHand, cost: x.costEach, market: x.market, sold: x.soldLast4w })) };
+    return xlsxResponse(await toXlsx([under, aging, sealed], meta), "mise-inventory.xlsx");
   }
 
   const b = await getBrief(session);

@@ -107,7 +107,7 @@ const isRainy = (ds: Dataset, date: string) => (ds.weather.get(date)?.precipTent
 const inEvent = (ds: Dataset, date: string, kinds: string[]) => ds.events.find((e) => kinds.includes(e.kind) && date >= e.startsOn && date <= e.endsOn) ?? null;
 
 // ---------------------------------------------------------------------------- factor learning
-interface Learned { factors: Factor[]; rain: number | null; cold: number | null; hot: number | null; launch: Map<string, number>; holidays: Map<string, number> }
+interface Learned { factors: Factor[]; rain: number | null; cold: number | null; hot: number | null; drop: number | null; launch: Map<string, number>; holidays: Map<string, number> }
 
 /** Ratio of each flagged day to the median of comparable "plain" days of the same weekday within 3 weeks. */
 function ratios(stats: Map<string, DayStat>, flagged: (d: string) => boolean, plain: (d: string) => boolean): number[] {
@@ -145,7 +145,7 @@ function judge(rs: number[]): { status: FactorStatus; effect: number | null } {
 
 function learn(ds: Dataset, stats: Map<string, DayStat>, horizon: string[]): Learned {
   const holiday = (d: string) => Boolean(holidayOn(d));
-  const plainBase = (d: string) => !holiday(d) && !inEvent(ds, d, ["promo", "product_launch", "collab", "event"]);
+  const plainBase = (d: string) => !holiday(d) && !inEvent(ds, d, ["promo", "product_launch", "collab", "event", "drop"]);
   const hasWeather = [...stats.keys()].some((d) => ds.weather.get(d)?.kind === "actual");
   const factors: Factor[] = [];
 
@@ -234,6 +234,19 @@ function learn(ds: Dataset, stats: Map<string, DayStat>, horizon: string[]): Lea
     factors.push({ key: kind, label, status: used ? "learned" : "no_effect", effect: null, have: evs.length, need: 1, evidence: `${parts.join(". ")}.` });
   }
 
+  // Drops and release days: a one-day spike, learned from every past drop against plain days of the same weekday.
+  let drop: number | null = null;
+  const dropDays = ds.events.filter((e) => e.kind === "drop");
+  if (dropDays.length) {
+    const rs = ratios(stats, (d) => !holiday(d) && Boolean(inEvent(ds, d, ["drop"])), plainBase);
+    const j = judge(rs);
+    drop = j.effect;
+    factors.push({ key: "drops", label: "Drops and release days", status: j.status, effect: j.effect, have: rs.length, need: MIN_FACTOR_DAYS,
+      evidence: j.status === "learning" ? `Seen ${rs.length} of ${MIN_FACTOR_DAYS} release days needed.`
+        : j.status === "learned" ? `${pct(j.effect!)} orders on release days, from ${rs.length} past drops.`
+          : `No clear effect across ${rs.length} release days, so forecasts ignore them.` });
+  }
+
   // Collabs and local events: if a first one is coming up, say so.
   const pastCollabs = ds.events.filter((e) => (e.kind === "collab" || e.kind === "event") && e.endsOn < horizon[0]!);
   const upcomingCollab = ds.events.find((e) => (e.kind === "collab" || e.kind === "event") && e.startsOn <= horizon.at(-1)! && e.endsOn >= horizon[0]!);
@@ -243,7 +256,7 @@ function learn(ds: Dataset, stats: Map<string, DayStat>, horizon: string[]): Lea
 
   factors.push({ key: "traffic", label: "Street traffic", status: "not_connected", effect: null, evidence: "Not connected. Needs a traffic data feed.", have: 0, need: 0 });
   factors.push({ key: "tourism", label: "Tourism", status: "not_connected", effect: null, evidence: "Not connected. Needs a tourism data feed.", have: 0, need: 0 });
-  return { factors, rain, cold, hot, launch, holidays };
+  return { factors, rain, cold, hot, drop, launch, holidays };
 }
 
 // ---------------------------------------------------------------------------- the model
@@ -253,6 +266,7 @@ function buildModel(ds: Dataset, stats: Map<string, DayStat>, learned: Learned, 
   const normalize = (d: string, orders: number) => {
     let o = orders;
     if (learned.rain && isRainy(ds, d)) o /= learned.rain;
+    if (learned.drop && inEvent(ds, d, ["drop"])) o /= learned.drop;
     for (const [title, r] of learned.launch) {
       const e = ds.events.find((x) => x.title === title);
       if (e && d >= e.startsOn && d <= e.endsOn) o /= r;
@@ -292,6 +306,9 @@ function buildModel(ds: Dataset, stats: Map<string, DayStat>, learned: Learned, 
         const e = ds.events.find((x) => x.title === title);
         if (e && date >= e.startsOn && date <= e.endsOn) { orders *= r; reasons.push({ label: title, effect: r }); }
       }
+      const dropDay = ds.events.find((e) => e.kind === "drop" && date >= e.startsOn && date <= e.endsOn);
+      if (dropDay && learned.drop) { orders *= learned.drop; reasons.push({ label: dropDay.title, effect: learned.drop }); }
+      else if (dropDay) unknowns.push({ title: dropDay.title, note: "Mise has not seen enough release days here to adjust for it yet." });
       const collab = ds.events.find((e) => (e.kind === "collab" || e.kind === "event") && date >= e.startsOn && date <= e.endsOn);
       if (collab) unknowns.push({ title: collab.title, note: "A first for Mise, so it did not adjust for it. The range is wider and it will learn from the day." });
       return { orders: Number.isFinite(orders) ? orders : 0, reasons, unknowns, closed: false };

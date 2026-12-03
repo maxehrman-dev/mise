@@ -82,7 +82,7 @@ export default async function MoneyPage() {
                   return (
                     <tr key={a.id}>
                       <td>{formatWhen(a.approved_at, session.timezone, session.now)}</td>
-                      <td><Link href={a.finding_key.startsWith("forecast:") ? "/week" : `/findings/${findingId(a.finding_key)}`}>{label}</Link></td>
+                      <td><Link href={a.finding_key.startsWith("forecast:") ? "/week" : a.finding_key.startsWith("drop:") ? "/drops" : `/findings/${findingId(a.finding_key)}`}>{label}</Link></td>
                       <td>{status}</td>
                       <td className="num">{a.kind === "winback" ? <span className="gain">+{formatMoney(a.recovered)}</span> : <span className="muted">Not measured yet</span>}</td>
                     </tr>
@@ -94,7 +94,7 @@ export default async function MoneyPage() {
         ) : (
           <div className="notice">
             <span className="strong">No fixes approved yet.</span>
-            <span className="small">Approve a fix from <Link href="/leaks">Leaks</Link> or a staffing change from <Link href="/week">Week</Link> and Mise tracks what it brings back here.</span>
+            <p className="small">Approve a fix from <Link href="/leaks">Leaks</Link> or a staffing change from <Link href="/week">Week</Link> and Mise tracks what it brings back here.</p>
           </div>
         )}
       </section>

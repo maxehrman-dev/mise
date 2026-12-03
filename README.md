@@ -27,7 +27,7 @@ npm run seed                      # writes the sample café to .mise/pgdata
 npm run dev                       # http://localhost:3000
 ```
 
-Demo mode signs you in as the owner of Corner Table Café, a made-up café with six months of generated sales. Its clock is fixed at Monday, November 30, 2026, 8:00 am Chicago time, so the demo is the same every time. Texts are stubbed.
+Demo mode signs you in as the owner of Corner Table Café, a made-up café with six months of generated sales. The sidebar switches to a second sample, Dugout Cards & Collectibles, a sports card shop with Drops and Inventory screens; its products and players are made up. Its clock is fixed at Monday, November 30, 2026, 8:00 am Chicago time, so the demo is the same every time. Texts are stubbed.
 
 Reset the demo after clicking around (it stops a server on port 3100, reseeds and starts a production build):
 
