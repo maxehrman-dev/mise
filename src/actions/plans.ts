@@ -40,10 +40,12 @@ export const PLAN_KINDS = {
 } as const;
 export type PlanKind = keyof typeof PLAN_KINDS;
 
-export async function addPlan(sql: Sql, args: { businessId: string; userId: string; kind: PlanKind; title: string; startsOn: string; endsOn: string; now: Date }): Promise<{ id: string }> {
+export async function addPlan(sql: Sql, args: { businessId: string; userId: string; kind: PlanKind; title: string; startsOn: string; endsOn: string; now: Date; id?: string }): Promise<{ id: string } | null> {
   const [row] = await sql.query<{ id: string }>(
-    `insert into planned_events(business_id, kind, title, starts_on, ends_on, created_by) values ($1,$2,$3,$4,$5,$6) returning id`,
-    [args.businessId, args.kind, args.title, args.startsOn, args.endsOn, args.userId]);
+    `insert into planned_events(id, business_id, kind, title, starts_on, ends_on, created_by) values (coalesce($7::uuid, gen_random_uuid()),$1,$2,$3,$4,$5,$6)
+     on conflict (id) do nothing returning id`,
+    [args.businessId, args.kind, args.title, args.startsOn, args.endsOn, args.userId, args.id ?? null]);
+  if (!row) return null; // already added (a sandbox replay)
   await sql.query(`insert into audit_log(business_id, actor_kind, actor_id, event, details, created_at) values ($1,'user',$2,'plan.added',$3,$4)`,
     [args.businessId, args.userId, JSON.stringify({ plan_id: row!.id, kind: args.kind, title: args.title, starts_on: args.startsOn, ends_on: args.endsOn }), args.now]);
   return row!;

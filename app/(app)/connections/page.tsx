@@ -41,7 +41,8 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         group by l.supplier_sku, l.supplier_id, s.name order by s.name, l.supplier_sku`, [session.businessId]);
     const menu = await sql.query<{ id: string; name: string }>(
       `select id, name from catalog_items where business_id = $1 and not is_deleted order by category, name`, [session.businessId]);
-    return { conns, runs, inv: inv!, suppliers: suppliers.map((s) => s.name), unmatched, menu };
+    const invoiced = await sql.query<{ n: number }>(`select count(distinct supplier_id)::int as n from invoice_lines where business_id = $1`, [session.businessId]);
+    return { conns, runs, inv: inv!, suppliers: suppliers.map((s) => s.name), invoicedSuppliers: invoiced[0]?.n ?? 0, unmatched, menu };
   });
 
   const square = data.conns.find((c) => c.provider === "square");
@@ -102,7 +103,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           <h2 id="inv-h">Supplier invoices</h2>
           <p className="muted small">
             {data.inv.lines
-              ? `${data.inv.lines.toLocaleString("en-US")} invoice lines from ${data.suppliers.length} suppliers in ${data.inv.files} files, ${formatDate(data.inv.first!)} to ${formatDate(data.inv.last!, { month: "short", day: "numeric", year: "numeric" })}.`
+              ? `${data.inv.lines.toLocaleString("en-US")} invoice lines from ${data.invoicedSuppliers} suppliers in ${data.inv.files} files, ${formatDate(data.inv.first!)} to ${formatDate(data.inv.last!, { month: "short", day: "numeric", year: "numeric" })}.`
               : "No invoices yet. Upload an Excel or CSV export from a supplier to see what your supplies really cost."}
           </p>
         </div>

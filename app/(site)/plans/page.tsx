@@ -12,6 +12,7 @@ export default function Plans() {
           <div className="stack-md page-intro">
             <h1 id="plans-h" className="landing-h1">Three ways to use Mise</h1>
             <p className="landing-lede">Start with the free audit. Move up when the weekly plan and the fixes are worth it to you.</p>
+            <p className="muted">Early access pricing: the audit is free, and Insights and Autopilot are free while you are on the early access list. We will confirm pricing before charging anything.</p>
           </div>
           <ol className="tiers" role="list">
             {TIERS.map((t, i) => (

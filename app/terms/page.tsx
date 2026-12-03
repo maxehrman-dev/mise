@@ -9,7 +9,7 @@ export default function Terms() {
   return (
     <main className="main stack-lg legal">
       <Link href="/" className="brand"><BrandMark />Mise</Link>
-      <header className="page-head"><h1>Terms</h1><p className="lede">The short version of how Mise works with your business.</p></header>
+      <header className="page-head"><h1>Terms</h1><p className="lede">The short version of how Mise works with your business.</p><p className="small muted">Last updated December 3, 2026</p></header>
       <section className="stack">
         <h2>Estimates, not guarantees</h2>
         <p>Findings are calculated from your data and state their assumptions. They are estimates. You decide whether to act on them.</p>

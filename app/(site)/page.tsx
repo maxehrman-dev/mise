@@ -28,14 +28,14 @@ export default function Home() {
     <>
       <section className="landing-hero" aria-labelledby="hero-h">
         <div className="landing-copy" id="join">
-          <p className="eyebrow">For independent small businesses. Early access.</p>
+          <p className="eyebrow">For independent cafés and shops on Square. Early access.</p>
           <h1 id="hero-h">Know what next week needs before it starts.</h1>
           <p className="landing-lede">
             Mise reads your sales, staff hours, supplier invoices and deliveries, forecasts every day with an honest range,
             and tells you who to schedule, what to order and where money is leaking.
           </p>
           <EarlyAccess id="hero" />
-          {demo ? <p className="small">Want to look first? <Link href="/week">Open the sandbox</Link>, a sample café with six months of data.</p> : null}
+          {demo ? <p className="small">Want to look first? <Link href="/week">Open the sandbox</Link>: a sample café and a sample card shop, each with six months of made-up data.</p> : null}
         </div>
 
         <div className="showcase">
@@ -50,7 +50,7 @@ export default function Home() {
 
       <section className="landing-section" aria-labelledby="does-h">
         <div className="landing-inner stack-xl does-inner">
-          <h2 id="does-h" className="landing-h2">One weekly plan for the whole business</h2>
+          <h2 id="does-h" className="landing-h2">What you get each week</h2>
           <ul className="does" role="list">
             {DOES.map((d) => (
               <li key={d.title}>

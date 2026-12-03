@@ -1,5 +1,6 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { record, refresh } from "@/demo/journal";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/db";
 import { getSession } from "@/auth/session";
@@ -21,7 +22,8 @@ export async function approveStaffingAction(): Promise<ActionState> {
     const open = brief.forecast.staffing.filter((c) => !brief.actions.has(staffingKey(c)));
     if (!open.length) return { ok: true, message: "These changes were already approved." };
     const res = await (await db()).asUser(session.userId, (sql) => approveStaffing(sql, { businessId: session.businessId, userId: session.userId, changes: open, now: session.now }));
-    revalidatePath("/", "layout");
+    if (res.approved) await record(session.businessId, "staff", []);
+    refresh();
     return { ok: true, message: `${res.approved} ${res.approved === 1 ? "change" : "changes"} approved. Make them in your Square schedule; Mise does not edit it.` };
   } catch (err) {
     log.error("staffing.approve_failed", { error: err instanceof Error ? err.message : String(err) });
@@ -41,6 +43,8 @@ export async function addPlanAction(_prev: ActionState, form: FormData): Promise
   const session = await getSession();
   if (!session) return { ok: false, message: "Your session ended. Sign in again, then add the plan." };
   const raw = Object.fromEntries(["kind", "title", "startsOn", "endsOn"].map((k) => [k, String(form.get(k) ?? "")]));
+  const given = z.string().uuid().safeParse(form.get("_id"));
+  const id = given.success ? given.data : randomUUID();
   if (!raw.endsOn) raw.endsOn = raw.startsOn!;
   const p = planInput.safeParse(raw);
   if (!p.success) return { ok: false, message: p.error.issues[0]!.message };
@@ -49,8 +53,9 @@ export async function addPlanAction(_prev: ActionState, form: FormData): Promise
   const d = await db();
   if (!(await rateLimit(d, `plan:${session.userId}`, 60, 3600))) return { ok: false, message: "That is a lot of plans in one hour. Wait a few minutes and try again." };
   try {
-    await d.asUser(session.userId, (sql) => addPlan(sql, { businessId: session.businessId, userId: session.userId, ...p.data, now: session.now }));
-    revalidatePath("/", "layout");
+    await d.asUser(session.userId, (sql) => addPlan(sql, { businessId: session.businessId, userId: session.userId, ...p.data, now: session.now, id }));
+    await record(session.businessId, "plan_add", [{ ...p.data, _id: id }]);
+    refresh();
     return { ok: true, message: `Added “${p.data.title}”. Mise will not change the forecast for it until it has seen one like it.` };
   } catch (err) {
     log.error("plan.add_failed", { error: err instanceof Error ? err.message : String(err) });
@@ -65,7 +70,8 @@ export async function removePlanAction(id: string): Promise<ActionState> {
   if (!parsed.success) return { ok: false, message: "That plan no longer exists." };
   try {
     const ok = await (await db()).asUser(session.userId, (sql) => removePlan(sql, { businessId: session.businessId, userId: session.userId, id: parsed.data, now: session.now }));
-    revalidatePath("/", "layout");
+    if (ok) await record(session.businessId, "plan_remove", [parsed.data]);
+    refresh();
     return ok ? { ok: true, message: "Plan removed." } : { ok: false, message: "That plan was already removed." };
   } catch (err) {
     log.error("plan.remove_failed", { error: err instanceof Error ? err.message : String(err) });

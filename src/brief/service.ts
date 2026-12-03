@@ -33,6 +33,9 @@ async function version(session: Session): Promise<string> {
             (select count(*) from invoice_lines where business_id = $1) as i,
             (select count(*) from ingredient_mappings where business_id = $1) as m,
             (select max(created_at) from actions where business_id = $1) as a,
+            (select count(*) from actions where business_id = $1 and status <> 'cancelled') as ao,
+            (select count(*) from supply_counts where business_id = $1) as sc,
+            (select count(*) from deliveries where business_id = $1 and status = 'expected') as de,
             (select count(*) from action_messages where business_id = $1) as am,
             (select count(*) from planned_events where business_id = $1) as pe,
             (select max(fetched_at) from weather_days where business_id = $1) as w`, [session.businessId]));

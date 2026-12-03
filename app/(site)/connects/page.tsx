@@ -28,6 +28,7 @@ export default function Connects() {
             <ol className="rules rules-light">
               {START_WITH.map((s) => <li key={s}><span>{s}</span></li>)}
             </ol>
+            <p><span className="strong">What you need to start:</span> 56 open days of sales history (about 2 months) and 3 months of supplier invoices.</p>
             <p className="small muted">Everything else adds answers as it is connected. Mise says which ones it is still missing instead of filling the gap with a guess.</p>
           </div>
         </div>

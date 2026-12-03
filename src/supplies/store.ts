@@ -41,35 +41,40 @@ async function supplierId(sql: Sql, businessId: string, name: string): Promise<s
   return row!.id;
 }
 
-export async function addSupply(sql: Sql, a: { businessId: string; userId: string; name: string; unit: string; supplier: string | null; onHand: number | null; now: Date }): Promise<{ id: string } | { duplicate: true }> {
+export async function addSupply(sql: Sql, a: { businessId: string; userId: string; name: string; unit: string; supplier: string | null; onHand: number | null; now: Date; id?: string }): Promise<{ id: string } | { duplicate: true }> {
   const [dupe] = await sql.query(`select 1 from supplies where business_id = $1 and lower(name) = lower($2)`, [a.businessId, a.name.trim()]);
   if (dupe) return { duplicate: true };
   const sid = a.supplier ? await supplierId(sql, a.businessId, a.supplier) : null;
-  const [row] = await sql.query<{ id: string }>(`insert into supplies(business_id, name, unit, supplier_id) values ($1,$2,$3,$4) returning id`,
-    [a.businessId, a.name.trim(), a.unit.trim(), sid]);
+  const [row] = await sql.query<{ id: string }>(`insert into supplies(id, business_id, name, unit, supplier_id) values (coalesce($5::uuid, gen_random_uuid()),$1,$2,$3,$4) returning id`,
+    [a.businessId, a.name.trim(), a.unit.trim(), sid, a.id ?? null]);
   if (a.onHand !== null) await sql.query(`insert into supply_counts(business_id, supply_id, counted_at, on_hand_milli, counted_by) values ($1,$2,$3,$4,$5)`,
     [a.businessId, row!.id, a.now, a.onHand, a.userId]);
   await audit(sql, a.businessId, a.userId, "supply.added", { supply_id: row!.id, name: a.name.trim(), unit: a.unit.trim() }, a.now);
   return row!;
 }
 
-export async function recordCount(sql: Sql, a: { businessId: string; userId: string; supplyId: string; onHand: number; now: Date }): Promise<boolean> {
+export async function recordCount(sql: Sql, a: { businessId: string; userId: string; supplyId: string; onHand: number; now: Date; id?: string }): Promise<boolean> {
   const [s] = await sql.query<{ name: string }>(`select name from supplies where id = $1 and business_id = $2`, [a.supplyId, a.businessId]);
   if (!s) return false;
-  await sql.query(`insert into supply_counts(business_id, supply_id, counted_at, on_hand_milli, counted_by) values ($1,$2,$3,$4,$5)`,
-    [a.businessId, a.supplyId, a.now, a.onHand, a.userId]);
+  const [row] = await sql.query(`insert into supply_counts(id, business_id, supply_id, counted_at, on_hand_milli, counted_by) values (coalesce($6::uuid, gen_random_uuid()),$1,$2,$3,$4,$5)
+     on conflict (id) do nothing returning id`, [a.businessId, a.supplyId, a.now, a.onHand, a.userId, a.id ?? null]);
+  if (!row) return true; // already recorded (a sandbox replay)
   await audit(sql, a.businessId, a.userId, "supply.counted", { supply_id: a.supplyId, on_hand_milli: a.onHand }, a.now);
   return true;
 }
 
-export async function addDelivery(sql: Sql, a: { businessId: string; userId: string; supplier: string; expectedOn: string; window: string | null; items: Array<{ supplyId: string; qty: number }>; now: Date }): Promise<{ id: string } | { unknownSupply: true }> {
+export async function addDelivery(sql: Sql, a: { businessId: string; userId: string; supplier: string; expectedOn: string; window: string | null; items: Array<{ supplyId: string; qty: number }>; now: Date; id?: string }): Promise<{ id: string } | { unknownSupply: true }> {
   const ids = [...new Set(a.items.map((i) => i.supplyId))];
   const found = await sql.query(`select id from supplies where business_id = $1 and id = any($2::uuid[])`, [a.businessId, ids]);
   if (found.length !== ids.length) return { unknownSupply: true };
+  if (a.id) {
+    const [had] = await sql.query<{ id: string }>(`select id from deliveries where id = $1 and business_id = $2`, [a.id, a.businessId]);
+    if (had) return had; // already added (a sandbox replay)
+  }
   const sid = await supplierId(sql, a.businessId, a.supplier);
   const [row] = await sql.query<{ id: string }>(
-    `insert into deliveries(business_id, supplier_id, expected_on, arrival_window, created_by) values ($1,$2,$3,$4,$5) returning id`,
-    [a.businessId, sid, a.expectedOn, a.window, a.userId]);
+    `insert into deliveries(id, business_id, supplier_id, expected_on, arrival_window, created_by) values (coalesce($6::uuid, gen_random_uuid()),$1,$2,$3,$4,$5) returning id`,
+    [a.businessId, sid, a.expectedOn, a.window, a.userId, a.id ?? null]);
   for (const it of a.items) {
     await sql.query(`insert into delivery_items(business_id, delivery_id, supply_id, quantity_milli) values ($1,$2,$3,$4)`, [a.businessId, row!.id, it.supplyId, it.qty]);
   }

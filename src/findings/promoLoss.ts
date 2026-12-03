@@ -87,8 +87,8 @@ export function promoLoss(ctx: Ctx): FindingResult {
       period: `a week, since the promo started ${formatDate(start)}`,
       total: { cents: totalSoFar, label: `since ${formatDate(start)}` },
       confidence: promoDays >= 28
-        ? { level: "high", reason: `${promoDays} days of the promo compared with the ${promoDays} days before it.` }
-        : { level: "medium", reason: `Only ${promoDays} days of the promo so far.` },
+        ? { level: "high", reason: `${openP} open days of the promo compared with ${openB} open days before it.` }
+        : { level: "medium", reason: `Only ${openP} open days of the promo so far.` },
       assumption: "Assumes the weeks before the promo are a fair comparison (no big seasonal change).",
       facts: {
         promo: name, started: formatDate(start), units_change: formatPercent(unitsChange),

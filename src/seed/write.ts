@@ -117,8 +117,8 @@ async function writeCore(sql: Sql, data: GenData) {
     }
     await insertMany(sql, "weather_days", ["business_id", "date", "kind", "precip_tenths_mm", "temp_max_tenths_c", "temp_min_tenths_c", "source"],
       data.weather.map((w) => [b.id, w.date, w.kind, w.precipTenthsMm, w.maxTenthsC, w.minTenthsC, "sample"]));
-    await insertMany(sql, "planned_events", ["business_id", "kind", "title", "starts_on", "ends_on", "created_by"],
-      data.events.map((e) => [b.id, e.kind, e.title, e.starts_on, e.ends_on, DEMO_USER_ID]));
+    await insertMany(sql, "planned_events", ["id", "business_id", "kind", "title", "starts_on", "ends_on", "created_by"],
+      data.events.map((e, i) => [stableUuid(b.id, "plan", String(i)), b.id, e.kind, e.title, e.starts_on, e.ends_on, DEMO_USER_ID]));
 
   }
 }
@@ -145,10 +145,10 @@ async function writeSupplies(sql: Sql, businessId: string, timezone: string) {
     }
     await insertMany(sql, "supply_counts", ["business_id", "supply_id", "counted_at", "on_hand_milli", "counted_by"],
       sup.counts.map((c) => [b.id, supplyIds.get(c.key), c.at, Math.round(c.qty * 1000), DEMO_USER_ID]));
-    for (const d of sup.deliveries) {
+    for (const [di, d] of sup.deliveries.entries()) {
       const [row] = await sql.query<{ id: string }>(
-        `insert into deliveries(business_id, supplier_id, expected_on, arrival_window, status, received_at, created_by) values ($1,$2,$3,$4,$5,$6,$7) returning id`,
-        [b.id, await supplierOf(d.supplier), d.expectedOn, d.window, d.status, d.receivedAt, DEMO_USER_ID]);
+        `insert into deliveries(id, business_id, supplier_id, expected_on, arrival_window, status, received_at, created_by) values ($8,$1,$2,$3,$4,$5,$6,$7) returning id`,
+        [b.id, await supplierOf(d.supplier), d.expectedOn, d.window, d.status, d.receivedAt, DEMO_USER_ID, stableUuid(b.id, "delivery", String(di))]);
       await insertMany(sql, "delivery_items", ["business_id", "delivery_id", "supply_id", "quantity_milli", "received_milli"],
         d.items.map((i) => [b.id, row!.id, supplyIds.get(i.key), Math.round(i.qty * 1000), d.status === "received" ? Math.round(i.qty * 1000) : null]));
     }

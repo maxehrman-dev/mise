@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { record, refresh } from "@/demo/journal";
 import { z } from "zod";
 import { db } from "@/db";
 import { getSession } from "@/auth/session";
@@ -34,8 +34,9 @@ export async function approveDropAction(productKey: string): Promise<DropState> 
         [session.businessId, session.userId, JSON.stringify({ action_id: row.id, instruction }), session.now]);
       return true;
     });
-    revalidatePath("/", "layout");
+    refresh();
     if (!saved) return { ok: true, message: "This order was already approved." };
+    await record(session.businessId, "drop", [key.data]);
     return { ok: true, message: `Approved. Confirm ${rec.cases} ${rec.cases === 1 ? "case" : "cases"} with ${rec.product.supplier ?? "your distributor"} by ${formatDate(rec.decideBy, { weekday: "long", month: "short", day: "numeric" })}; Mise does not place orders.` };
   } catch (err) {
     log.error("drop.approve_failed", { error: err instanceof Error ? err.message : String(err) });

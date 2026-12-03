@@ -158,7 +158,7 @@ function ReadyView({ f, today, drops, approved }: { f: Ready; today: string; dro
                     <li key={staffingKey(c)}>
                       <span className="strong">{staffingInstruction(c)}</span>
                       <span className="small">
-                        Expect {lo === hi ? lo : `${lo} to ${hi}`} orders an hour. {c.deltaCents < 0 ? `Saves ${formatMoney(-c.deltaCents, { cents: true })}` : `Adds ${formatMoney(c.deltaCents, { cents: true })}`} in wages.
+                        Expect {lo === hi ? lo : `${lo} to ${hi}`} orders an hour. {c.deltaCents < 0 ? `Saves ${formatWhole(-c.deltaCents)}` : `Adds ${formatWhole(c.deltaCents)}`} in wages that {c.weekday}.
                         {done ? " Approved." : ""}
                       </span>
                     </li>
@@ -166,7 +166,7 @@ function ReadyView({ f, today, drops, approved }: { f: Ready; today: string; dro
                 })}
               </ul>
               <p className="small">
-                {net < 0 ? `Together they save ${formatMoney(-net, { cents: true })} in wages this week.` : `Together they add ${formatMoney(net, { cents: true })} in wages to cover the rush.`}
+                {net < 0 ? `Together they save ${formatWhole(-net)} in wages this week, at your average wage.` : `Together they add ${formatWhole(net)} in wages to cover the rush.`}
               </p>
               {pending.length ? <ApproveStaffing count={pending.length} /> : <p className="small strong">Approved. Make the changes in your Square schedule; Mise does not edit it.</p>}
             </>

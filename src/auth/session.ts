@@ -54,6 +54,11 @@ export async function getSession(): Promise<Session | null> {
   const b = rows.find((r) => r.id === wanted) ?? rows[0]!;
   const kindOf = (r: { settings: Record<string, unknown> }) => vertical(typeof r.settings?.kind === "string" ? r.settings.kind : "cafe").kind;
   const profile = (b.settings?.profile ?? null) as BusinessProfile | null;
+  // Sandbox changes this visitor made on another server instance are applied here first.
+  if (e.DEMO_MODE && b.is_sample) {
+    const { isReplaying } = await import("@/demo/journal");
+    if (!isReplaying()) await (await import("@/demo/replay")).replayJournal(b.id);
+  }
   return {
     userId, businessId: b.id, businessName: b.name, timezone: b.timezone, isSample: b.is_sample, demo: e.DEMO_MODE,
     kind: kindOf(b), profile, businesses: rows.map((r) => ({ id: r.id, name: r.name, kind: kindOf(r) })),

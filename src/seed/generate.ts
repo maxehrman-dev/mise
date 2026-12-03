@@ -80,12 +80,15 @@ export function sampleWeather(seed = SEED_NUMBER): SampleWeather[] {
     const c = CLIMATE[Number(d.slice(5, 7))]!;
     const rainy = r.chance(c.rain);
     const precip = rainy ? 20 + Math.round(r.next() * 180) : Math.round(r.next() * 15);
-    const hi = Math.round((c.hi + (r.next() - 0.5) * 10) * 10);
+    // Rain needs a high above freezing; a cold wet day would be snow, which the sample does not model.
+    const raw = Math.round((c.hi + (r.next() - 0.5) * 10) * 10);
+    const hi = precip >= 20 ? Math.max(raw, 30) : raw;
     out.push({ date: d, kind: d > SEED_END ? "forecast" : "actual", precipTenthsMm: precip, maxTenthsC: hi, minTenthsC: hi - 60 - Math.round(r.next() * 40) });
   }
   // The demo week ahead: rain on Thursday Dec 3.
   const thu = out.find((w) => w.date === "2026-12-03")!;
   thu.precipTenthsMm = 92;
+  thu.maxTenthsC = Math.max(thu.maxTenthsC, 40);
   return out;
 }
 const WEATHER = new Map(sampleWeather().map((w) => [w.date, w]));

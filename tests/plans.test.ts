@@ -40,14 +40,18 @@ describe("staffing approvals", () => {
 
 describe("planned events", () => {
   it("adds and removes a plan for the owner's café, with audit entries", async () => {
-    const { id } = await db.asUser(OWNER, (sql) => addPlan(sql, { businessId: biz, userId: OWNER, kind: "collab", title: "Pop-up with a bakery", startsOn: "2026-12-12", endsOn: "2026-12-12", now: NOW }));
+    const fixed = "7b0c3c1e-5d9a-4f6e-8a51-0d2f6b1c9e44";
+    const { id } = (await db.asUser(OWNER, (sql) => addPlan(sql, { businessId: biz, userId: OWNER, kind: "collab", title: "Pop-up with a bakery", startsOn: "2026-12-12", endsOn: "2026-12-12", now: NOW, id: fixed })))!;
+    expect(id).toBe(fixed);
+    // The same id again (a sandbox replay) adds nothing.
+    expect(await db.asUser(OWNER, (sql) => addPlan(sql, { businessId: biz, userId: OWNER, kind: "collab", title: "Pop-up with a bakery", startsOn: "2026-12-12", endsOn: "2026-12-12", now: NOW, id: fixed }))).toBeNull();
     expect(await db.asUser(OWNER, (sql) => removePlan(sql, { businessId: biz, userId: OWNER, id, now: NOW }))).toBe(true);
     expect(await db.asUser(OWNER, (sql) => removePlan(sql, { businessId: biz, userId: OWNER, id, now: NOW }))).toBe(false);
     const events = await db.query<{ event: string }>(`select event from audit_log where business_id = $1 and event like 'plan.%' order by created_at, event`, [biz]);
     expect(events.map((e) => e.event).sort()).toEqual(["plan.added", "plan.removed"]);
   });
   it("cannot remove another café's plan", async () => {
-    const { id } = await db.asUser(OTHER, (sql) => addPlan(sql, { businessId: otherBiz, userId: OTHER, kind: "promo", title: "Their promo", startsOn: "2026-12-01", endsOn: "2026-12-07", now: NOW }));
+    const { id } = (await db.asUser(OTHER, (sql) => addPlan(sql, { businessId: otherBiz, userId: OTHER, kind: "promo", title: "Their promo", startsOn: "2026-12-01", endsOn: "2026-12-07", now: NOW })))!;
     // Even naming the other business id, row level security hides the row from this user.
     expect(await db.asUser(OWNER, (sql) => removePlan(sql, { businessId: otherBiz, userId: OWNER, id, now: NOW }))).toBe(false);
     const [still] = await db.query(`select 1 from planned_events where id = $1`, [id]);

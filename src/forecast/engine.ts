@@ -420,13 +420,21 @@ export function computeForecast(ds: Dataset, asOf: Date): Forecast {
       const needLow = Math.max(1, Math.ceil((o * lowF * spendWd) / target));
       const needHigh = Math.max(1, Math.ceil((o * highF * spendWd) / target));
       const staffNeeded = usual < needLow ? needLow : usual > needHigh ? needHigh : usual;
-      return { hour, orders: Math.round(o), low: Math.round(o * lowF), high: Math.round(o * highF), staffNeeded, staffUsual: usual };
-    }).filter((h) => h.orders > 0 || h.staffUsual > 0);
+      return { hour, orders: o, low: Math.round(o * lowF), high: Math.round(o * highF), staffNeeded, staffUsual: usual };
+    });
+    // Whole orders per hour that add up to the day's total (largest remainder), so the table and the headline agree.
+    const want = Math.round(p.orders);
+    const floors = hours.map((h) => Math.floor(h.orders));
+    let left = want - floors.reduce((a, b) => a + b, 0);
+    const order = hours.map((h, i) => ({ i, r: h.orders - floors[i]! })).sort((a, b) => b.r - a.r || a.i - b.i);
+    for (const { i } of order) { if (left <= 0) break; floors[i]!++; left--; }
+    hours.forEach((h, i) => { h.orders = floors[i]!; });
+    const shown = hours.filter((h) => h.orders > 0 || h.staffUsual > 0);
     return {
       date, weekday: weekdayName(wd), closed: p.closed, orders: Math.round(p.orders), low: Math.round(p.orders * lowF), high: Math.round(p.orders * highF),
       salesCents: Math.round(p.orders * spendWd), avgSpendCents: Math.round(spendWd),
       weather: w ? { rainy: w.precipTenthsMm >= RAINY_TENTHS_MM, precipMm: w.precipTenthsMm / 10, highC: w.maxTenthsC / 10, kind: w.kind, source: w.source } : null,
-      reasons: p.reasons, unknowns: p.unknowns, hours,
+      reasons: p.reasons, unknowns: p.unknowns, hours: shown,
     };
   });
 

@@ -5,7 +5,7 @@
 
 export type SourceStatus = "live" | "in_mise" | "not_yet";
 
-export interface Source { name: string; status: SourceStatus }
+export interface Source { name: string; status: SourceStatus; note?: string }
 export interface DataArea {
   id: string;
   title: string;
@@ -69,7 +69,7 @@ export const DATA_MAP: DataArea[] = [
     id: "outside", title: "The world outside",
     answers: "What rain, cold, holidays and local events do to your days.",
     without: "Every holiday and storm is a surprise to the forecast.",
-    sources: [{ name: "Public holidays", status: "live" }, { name: "School breaks", status: "in_mise" }, { name: "Weather", status: "not_yet" }, { name: "Local events and foot traffic", status: "not_yet" }],
+    sources: [{ name: "Public holidays", status: "live" }, { name: "School breaks", status: "in_mise" }, { name: "Weather", status: "not_yet", note: "the sample businesses use made-up weather" }, { name: "Local events and foot traffic", status: "not_yet" }],
   },
 ];
 

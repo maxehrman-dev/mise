@@ -16,7 +16,7 @@ export function DataMapList({ areas = DATA_MAP, detail = false }: { areas?: Data
             </div>
             <div className="datamap-sources small">
               {now.map((s) => <span key={s.name} className="row"><span className={`status-dot ${s.status === "live" ? "status-ok" : "status-in"}`} aria-hidden="true" />{s.name}<span className="visually-hidden">: {STATUS_LABEL[s.status]}</span></span>)}
-              {later.length ? <span className="muted">Not yet: {later.map((s) => s.name).join(", ")}</span> : null}
+              {later.length ? <span className="muted">Not yet: {later.map((s) => (s.note ? `${s.name} (${s.note})` : s.name)).join(", ")}</span> : null}
             </div>
           </li>
         );

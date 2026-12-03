@@ -1,5 +1,5 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { record, refresh } from "@/demo/journal";
 import { z } from "zod";
 import { db } from "@/db";
 import { getSession } from "@/auth/session";
@@ -18,8 +18,10 @@ export async function approveFixAction(findingId: string): Promise<ApproveState>
   if (!found) return { ok: false, message: "This finding changed after new data arrived. Go back to the brief to see the latest." };
   try {
     const res = await (await db()).asUser(session.userId, (sql) => approveFix(sql, { businessId: session.businessId, userId: session.userId, finding: found.finding, now: session.now }));
-    revalidatePath("/", "layout");
-    return "error" in res ? { ok: false, message: res.error } : { ok: true };
+    refresh();
+    if ("error" in res) return { ok: false, message: res.error };
+    await record(session.businessId, "fix", [findingId]);
+    return { ok: true };
   } catch (err) {
     log.error("fix.approve_failed", { error: err instanceof Error ? err.message : String(err) });
     return { ok: false, message: "The approval was not saved. Nothing changed. Try again." };
@@ -41,8 +43,9 @@ export async function approveWinbackAction(findingId: string, template: string):
       businessId: session.businessId, userId: session.userId, findingKey: f.key, snapshot: { title: f.title, facts: f.facts },
       template: t.data, customerIds: f.payload!.customerIds as string[], now: session.now, tz: session.timezone, send: sendSms,
     }));
-    revalidatePath("/", "layout");
+    refresh();
     if ("error" in res) return { ok: false, message: res.error };
+    await record(session.businessId, "winback", [findingId, t.data]);
     const { actionId: _a, queuedFor, ...rest } = res;
     return { ok: true, summary: { ...rest, queuedFor: queuedFor ? queuedFor.toISOString() : null } };
   } catch (err) {

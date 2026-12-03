@@ -67,6 +67,19 @@ export default async function SuppliesPage() {
         {deliveries.length ? (
           <ul className="group" role="list">{deliveries.map((d) => <DeliveryRow key={d.id} d={d} />)}</ul>
         ) : <p className="muted">No deliveries expected in the next 7 days.</p>}
+        {s.settled.length ? (
+          <div className="stack-tight">
+            <h3 className="small strong">Marked in the last week</h3>
+            <ul className="list-plain stack-tight small" role="list">
+              {s.settled.map((d) => (
+                <li key={d.id}>
+                  {d.status === "received" ? "Received" : "Did not come"}: {d.supplier}, {formatDate(d.expectedOn, { weekday: "short", month: "short", day: "numeric" })}
+                  <span className="muted">. {d.lines.map((l) => `${qty(l.qty)} ${l.unit} ${l.name.toLowerCase()}`).join(", ")}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         <AddDelivery supplies={s.supplies.map((x) => ({ id: x.id, name: x.name, unit: x.unit }))} today={s.today} />
       </section>
 

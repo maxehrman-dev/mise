@@ -44,6 +44,7 @@ export interface DeliveryView extends Delivery { late: boolean; lines: Array<Del
 export interface SuppliesResult {
   supplies: SupplyView[]; // short first, then order soon, learning, uncounted, ok
   upcoming: DeliveryView[]; // expected in the next 7 days, plus any not marked received
+  settled: DeliveryView[]; // marked received or not delivered in the last 7 days, newest first
   busyFactor: number | null;
 }
 
@@ -126,7 +127,16 @@ export function computeSupplies(args: {
       lines: d.items.map((i) => ({ ...i, name: names.get(i.supplyId)?.name ?? "Removed supply", unit: names.get(i.supplyId)?.unit ?? "" })),
     }));
 
-  return { supplies, upcoming, busyFactor: busy };
+  const settled = deliveries
+    .filter((d) => d.status !== "expected" && d.expectedOn >= addDays(today, -7))
+    .sort((a, b) => (b.receivedAt?.getTime() ?? 0) - (a.receivedAt?.getTime() ?? 0) || b.expectedOn.localeCompare(a.expectedOn))
+    .slice(0, 5)
+    .map((d) => ({
+      ...d, late: false,
+      lines: d.items.map((i) => ({ ...i, name: names.get(i.supplyId)?.name ?? "Removed supply", unit: names.get(i.supplyId)?.unit ?? "" })),
+    }));
+
+  return { supplies, upcoming, settled, busyFactor: busy };
 }
 
 /** 2500 -> "2.5", 12000 -> "12". Supplies are counted by hand, so one decimal is plenty. */
