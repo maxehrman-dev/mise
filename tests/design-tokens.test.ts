@@ -23,10 +23,10 @@ describe("design tokens", () => {
     }
   });
 
-  it("defines at most five type sizes and one radius", () => {
+  it("defines at most five type sizes and a three-step radius scale", () => {
     const css = readFileSync(new URL("../src/design/tokens.css", import.meta.url), "utf8");
     expect(css.match(/--text-[a-z]+:/g)?.length).toBeLessThanOrEqual(5);
-    expect(css.match(/--radius[\w-]*:/g)?.length).toBe(1);
+    expect(css.match(/--radius[\w-]*:/g)?.length).toBe(3); // controls, cards, pills
     expect(css).toContain(`--radius: ${radius};`);
   });
 

@@ -7,7 +7,7 @@ export const color = {
   surface: "#FFFFFF", // cards
   slate: "#2E3B46", // brand surfaces: dark panels, mobile hero card
   ink: "#1E2830", // all text
-  muted: "#5B6872", // secondary text
+  muted: "#4D5963", // secondary text
   border: "#E1DBCF", // hairlines
   forest: "#1F4A33", // primary buttons, logo mark, links, highlights
   forestTint: "#E4ECE3", // selected nav, icon backgrounds
