@@ -31,6 +31,7 @@ await shot("/week", "step-week.png", { width: 1280, height: 800, selector: ".wee
   await shot(waste.href, "step-fix-phone.png", { width: 390, height: 760, mobile: true });
 }
 await shot("/money", "step-money.png", { width: 1280, height: 760 });
+await shot("/supplies", "step-supplies.png", { width: 1280, height: 820 });
 await shot("/week", "accuracy.png", { width: 1280, height: 800, selector: ".accuracy" });
 // Phone versions, so each step is readable on a phone.
 const phone = { width: 390, height: 760, mobile: true };
@@ -38,4 +39,5 @@ await shot("/connections", "step-connect-phone.png", phone);
 await shot("/week", "learned-phone.png", { ...phone, selector: ".learned .stack-tight" });
 await shot("/week", "step-week-phone.png", { ...phone, selector: ".days" });
 await shot("/money", "step-money-phone.png", phone);
+await shot("/supplies", "step-supplies-phone.png", phone);
 await browser.close();

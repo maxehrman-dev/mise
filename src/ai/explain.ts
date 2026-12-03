@@ -14,7 +14,7 @@ import { validateExplanation } from "./validate";
 // It never calculates. Output with any number not in the JSON is rejected and the
 // plain template is used. Results are cached per finding, so each is explained once.
 
-const SYSTEM = `You explain one finding to the owner of a small cafe.
+const SYSTEM = `You explain one finding to the owner of a small independent business.
 Rules:
 - Use only numbers that appear in the JSON, written exactly as they appear there. Never calculate, estimate, round or add a number.
 - Never spell numbers out as words.

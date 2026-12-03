@@ -11,7 +11,7 @@ export type JoinState =
   | { kind: "joined"; id: string; email: string }
   | { kind: "error"; message: string };
 
-const email = z.string().trim().toLowerCase().max(254).email("That email does not look right. Try owner@yourcafe.com.");
+const email = z.string().trim().toLowerCase().max(254).email("That email does not look right. Try owner@yourbusiness.com.");
 const BUSY = "Too many tries from this network. Try again in an hour.";
 
 async function allowed(scope: string): Promise<boolean> {

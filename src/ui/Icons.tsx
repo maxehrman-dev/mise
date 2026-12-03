@@ -19,6 +19,11 @@ export const WeekIcon = ({ size = 22 }: P) => svg(size, <>
   <path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 16.5h2M11 16.5h2" />
 </>);
 
+export const SuppliesIcon = ({ size = 22 }: P) => svg(size, <>
+  <path d="M3.5 8 12 4l8.5 4v8.5L12 20.5l-8.5-4V8Z" />
+  <path d="m3.5 8 8.5 4 8.5-4M12 12v8.5" />
+</>);
+
 export const LeaksIcon = ({ size = 22 }: P) => svg(size, <>
   <path d="M12 3.5c3 4 5.5 7 5.5 10a5.5 5.5 0 0 1-11 0c0-3 2.5-6 5.5-10Z" />
   <path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5" />

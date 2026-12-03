@@ -5,6 +5,7 @@ import { zonedTime } from "@/lib/time";
 import { DEMO_AS_OF, DEMO_TODAY } from "./cafe";
 import { generate, type GenData } from "./generate";
 import { stableUuid } from "./random";
+import { seedSupplies } from "./supplies";
 
 export const DEMO_USER_ID = stableUuid("demo-owner", "Corner Table Café");
 const SOURCE = "seed";
@@ -96,6 +97,33 @@ export async function writeSeed(db: Db, data: GenData = generate()): Promise<{ b
       data.weather.map((w) => [b.id, w.date, w.kind, w.precipTenthsMm, w.maxTenthsC, w.minTenthsC, "sample"]));
     await insertMany(sql, "planned_events", ["business_id", "kind", "title", "starts_on", "ends_on", "created_by"],
       data.events.map((e) => [b.id, e.kind, e.title, e.starts_on, e.ends_on, DEMO_USER_ID]));
+
+    // Supplies on hand and deliveries (src/seed/supplies.ts).
+    const sup = seedSupplies();
+    const supplierIds = new Map<string, string>();
+    const supplierOf = async (name: string) => {
+      if (!supplierIds.has(name)) {
+        const [r] = await sql.query<{ id: string }>(`insert into suppliers(business_id, name) values ($1,$2) on conflict (business_id, lower(name)) do update set name = suppliers.name returning id`, [b.id, name]);
+        supplierIds.set(name, r!.id);
+      }
+      return supplierIds.get(name)!;
+    };
+    const supplyIds = new Map<string, string>();
+    for (const s of sup.supplies) {
+      const id = stableUuid(b.id, "supply", s.key);
+      supplyIds.set(s.key, id);
+      await sql.query(`insert into supplies(id, business_id, name, unit, supplier_id, created_at) values ($1,$2,$3,$4,$5,$6)`,
+        [id, b.id, s.name, s.unit, await supplierOf(s.supplier), zonedTime("2026-10-30", 12, 0, b.timezone)]);
+    }
+    await insertMany(sql, "supply_counts", ["business_id", "supply_id", "counted_at", "on_hand_milli", "counted_by"],
+      sup.counts.map((c) => [b.id, supplyIds.get(c.key), c.at, Math.round(c.qty * 1000), DEMO_USER_ID]));
+    for (const d of sup.deliveries) {
+      const [row] = await sql.query<{ id: string }>(
+        `insert into deliveries(business_id, supplier_id, expected_on, arrival_window, status, received_at, created_by) values ($1,$2,$3,$4,$5,$6,$7) returning id`,
+        [b.id, await supplierOf(d.supplier), d.expectedOn, d.window, d.status, d.receivedAt, DEMO_USER_ID]);
+      await insertMany(sql, "delivery_items", ["business_id", "delivery_id", "supply_id", "quantity_milli", "received_milli"],
+        d.items.map((i) => [b.id, row!.id, supplyIds.get(i.key), Math.round(i.qty * 1000), d.status === "received" ? Math.round(i.qty * 1000) : null]));
+    }
   });
   return { businessId: b.id, userId: DEMO_USER_ID };
 }

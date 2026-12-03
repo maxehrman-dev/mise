@@ -4,6 +4,8 @@ import { db } from "@/db";
 import { toXlsx, xlsxResponse, type Sheet } from "@/excel/workbook";
 import { hourLabel } from "@/lib/time";
 import { FINDING_LABELS } from "@/findings/types";
+import { getSupplies } from "@/supplies/view";
+import { supplyNote } from "@/supplies/engine";
 
 const STATUS: Record<string, string> = { learned: "Learned", learning: "Learning", no_effect: "No clear effect", not_connected: "Not connected", first_time: "First time", seen: "Seen" };
 
@@ -26,6 +28,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
         { invoice_number: "EXAMPLE-1", invoice_date: "2026-11-02", sku: "CRS-1", description: "Butter croissant", qty: 48, uom: "each", pack: 1, size: 1, size_unit: "each", amount: 6720 },
       ],
     }], meta), "mise-invoice-template.xlsx");
+  }
+
+  if (kind === "supplies.xlsx") {
+    const s = await getSupplies(session);
+    const n = (milli: number | null) => (milli === null ? null : Math.round(milli / 100) / 10);
+    const onHand: Sheet = { name: "On hand", note: "On hand now is estimated from your last count, deliveries marked received and your usual daily use.",
+      columns: [{ key: "name", header: "Supply", width: 22 }, { key: "unit", header: "Unit" }, { key: "counted", header: "Last count", format: "decimal" }, { key: "countedAt", header: "Counted", format: "date" },
+        { key: "now", header: "On hand now", format: "decimal" }, { key: "daily", header: "Use per day", format: "decimal" }, { key: "runsOut", header: "Runs out", format: "date" }, { key: "note", header: "Note", width: 90 }],
+      rows: s.supplies.map((x) => ({ name: x.name, unit: x.unit, counted: n(x.lastCount?.qty ?? null), countedAt: x.lastCount ? x.lastCount.at.toISOString().slice(0, 10) : null,
+        now: n(x.onHandNow), daily: n(x.dailyUse), runsOut: x.runsOutOn, note: supplyNote(x, s.today) })) };
+    const deliveries: Sheet = { name: "Deliveries", columns: [{ key: "date", header: "Date", format: "date" }, { key: "window", header: "Time" }, { key: "supplier", header: "Supplier", width: 22 },
+      { key: "supply", header: "Supply", width: 22 }, { key: "qty", header: "Amount", format: "decimal" }, { key: "unit", header: "Unit" }],
+      rows: s.upcoming.flatMap((d) => d.lines.map((l) => ({ date: d.expectedOn, window: d.window ?? "", supplier: d.supplier, supply: l.name, qty: n(l.qty), unit: l.unit }))) };
+    return xlsxResponse(await toXlsx([onHand, deliveries], meta), "mise-supplies.xlsx");
   }
 
   const b = await getBrief(session);

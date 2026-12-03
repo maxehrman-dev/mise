@@ -20,7 +20,7 @@ export function EarlyAccess({ id, tone = "primary" }: { id: string; tone?: "prim
     return (
       <div className="early-done" role="status">
         <p className="strong">You are on the list.</p>
-        <p className="small">We will email you when Mise is ready for your café. No other emails.</p>
+        <p className="small">We will email you when Mise is ready for your business. No other emails.</p>
         {answer?.ok ? <p className="small">{answer.message}</p> : (
           <div className="stack-tight">
             <p className="small muted" id={`${id}-pos`}>One quick question, if you like: which point of sale do you use?</p>
@@ -40,7 +40,7 @@ export function EarlyAccess({ id, tone = "primary" }: { id: string; tone?: "prim
     <form action={join} className="early" noValidate>
       <label htmlFor={`${id}-email`} className="visually-hidden">Work email</label>
       <div className="early-row">
-        <input id={`${id}-email`} name="email" type="email" className="input" placeholder="you@yourcafe.com"
+        <input id={`${id}-email`} name="email" type="email" className="input" placeholder="you@yourbusiness.com"
           autoComplete="email" inputMode="email" required aria-describedby={`${id}-note`}
           aria-invalid={state.kind === "error" || undefined} />
         <div className="trap" aria-hidden="true"><input name="website" type="text" tabIndex={-1} autoComplete="off" /></div>

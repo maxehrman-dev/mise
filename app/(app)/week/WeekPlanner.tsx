@@ -13,7 +13,9 @@ const fahrenheit = (c: number) => Math.round((c * 9) / 5 + 32);
 const dollars = (cents: number) => `$${Math.round(cents / 100).toLocaleString("en-US")}`;
 const pct = (f: number) => `${f >= 1 ? "+" : "−"}${Math.round(Math.abs(f - 1) * 100)}%`;
 
-export function WeekPlanner({ days, today }: { days: DayForecast[]; today: string }) {
+export interface Drop { supplier: string; window: string | null; lines: string }
+
+export function WeekPlanner({ days, today, drops = {} }: { days: DayForecast[]; today: string; drops?: Record<string, Drop[]> }) {
   const [selected, setSelected] = useState(days[0]?.date ?? "");
   const detailRef = useRef<HTMLDivElement>(null);
   const open = days.filter((d) => !d.closed);
@@ -70,13 +72,13 @@ export function WeekPlanner({ days, today }: { days: DayForecast[]; today: strin
       </section>
 
       <div className="day-detail" ref={detailRef} aria-live="polite">
-        <DayDetail d={day} />
+        <DayDetail d={day} drops={drops[day.date] ?? []} />
       </div>
     </div>
   );
 }
 
-function DayDetail({ d }: { d: DayForecast }) {
+function DayDetail({ d, drops }: { d: DayForecast; drops: Drop[] }) {
   const title = fmtDate(d.date, { weekday: "long", month: "long", day: "numeric" });
   if (d.closed) {
     return (
@@ -104,6 +106,15 @@ function DayDetail({ d }: { d: DayForecast }) {
         {d.weather ? <li><span>{d.weather.rainy ? `Rain, ${d.weather.precipMm.toFixed(1)} mm` : "Dry"}, high {fahrenheit(d.weather.highC)}°F</span><span className="muted">{d.weather.kind === "forecast" ? "Forecast" : "Measured"}</span></li> : null}
       </ul>
       {!moved.length && !d.unknowns.length ? <p className="small muted">Nothing unusual is planned or expected, so this is a usual {d.weekday}.</p> : null}
+
+      {drops.length ? (
+        <div className="stack-tight">
+          <h3>Deliveries</h3>
+          <ul className="why" aria-label={`Deliveries on ${title}`}>
+            {drops.map((x) => <li key={x.supplier}><span>{x.supplier}: {x.lines}</span>{x.window ? <span className="muted">{x.window}</span> : null}</li>)}
+          </ul>
+        </div>
+      ) : null}
 
       {d.unknowns.map((u) => (
         <div key={u.title} className="notice">

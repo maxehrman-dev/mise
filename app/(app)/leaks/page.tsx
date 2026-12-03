@@ -67,7 +67,7 @@ export default async function BriefPage() {
           {cost.length ? (
             <h2 id="brief-h" className="hero-title">
               <span className="hero-number">{formatWhole(b.weeklyCostCents)}<small>a week</small></span>
-              <span>{cost.length === 1 ? "One thing is" : `${cost.length} things are`} costing your café money. That is {formatWhole(b.weeklyCostCents * 52)} over a year if nothing changes.</span>
+              <span>{cost.length === 1 ? "One thing is" : `${cost.length} things are`} costing your business money. That is {formatWhole(b.weeklyCostCents * 52)} over a year if nothing changes.</span>
             </h2>
           ) : (
             <h2 id="brief-h" className="hero-title"><span className="hero-number">$0<small>a week</small></span><span>Nothing Mise checks is leaking money this week.</span></h2>

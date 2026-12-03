@@ -121,6 +121,39 @@ await hero.getByRole("button", { name: "Square" }).click();
 await hero.locator("text=Noted: Square").waitFor({ timeout: 15000 }).catch(() => {});
 log(await hero.locator("text=Noted: Square").count() === 1, "the point-of-sale answer saves with one tap");
 
+// 9. Supplies: a new count clears the warning; a delivery marked received leaves the to-do.
+await page.goto(BASE + "/supplies");
+const needs = page.locator("section", { has: page.locator("#attention-h") });
+log(await needs.locator("li", { hasText: "Oat milk" }).count() === 1, "oat milk is flagged before the count");
+await page.getByRole("button", { name: "Count Oat milk" }).click();
+await page.getByLabel("Oat milk on hand, in cartons").fill("40");
+await page.getByRole("button", { name: "Save count" }).click();
+await needs.locator("li", { hasText: "Oat milk" }).waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+log(await needs.locator("li", { hasText: "Oat milk" }).count() === 0, "counting 40 cartons clears the oat milk warning");
+const bad = page.getByRole("button", { name: "Count 12 oz cups" });
+await bad.click();
+await page.getByLabel("12 oz cups on hand, in sleeves").fill("-3");
+await page.getByRole("button", { name: "Save count" }).click();
+const countErr = await page.locator(".supply-error [role=alert]").first().textContent({ timeout: 10000 }).catch(() => "");
+log(/below zero/.test(countErr ?? ""), "a negative count is refused with a message", countErr ?? "");
+await page.getByRole("button", { name: "Cancel" }).click();
+await page.getByRole("button", { name: "Received from Two Rivers Roasting" }).click();
+await page.getByRole("button", { name: "Received from Two Rivers Roasting" }).waitFor({ state: "detached", timeout: 15000 }).catch(() => {});
+log(await page.getByRole("button", { name: "Received from Two Rivers Roasting" }).count() === 0, "marking a delivery received takes it off the to-do");
+
+// 10. Site pages: every page link works, and "Get early access" in the bar lands on a form.
+for (const [path, h1] of [["/how-it-works", "How Mise works"], ["/connects", "What Mise connects to"], ["/plans", "Three ways to use Mise"], ["/questions", "Questions"]]) {
+  await page.goto(BASE + "/");
+  await page.locator(".landing-links").getByRole("link", { name: { "/how-it-works": "How it works", "/connects": "What it connects to", "/plans": "Plans", "/questions": "Questions" }[path], exact: true }).click();
+  await page.waitForURL(BASE + path, { timeout: 15000 }).catch(() => {});
+  const got = await page.locator("h1").first().textContent().catch(() => "");
+  log(got === h1, `${path} opens from the bar with its own heading`, got ?? "");
+}
+await page.locator(".landing-top").getByRole("link", { name: "Get early access" }).click();
+await page.waitForTimeout(800);
+const formVisible = await page.locator("#join input[type=email]").isVisible().catch(() => false);
+log(formVisible, "Get early access in the bar scrolls to a visible form on topic pages");
+
 await browser.close();
 writeFileSync(".mise/audit/e2e.json", JSON.stringify(out, null, 2));
 process.exit(out.some((o) => !o.ok) ? 1 : 0);

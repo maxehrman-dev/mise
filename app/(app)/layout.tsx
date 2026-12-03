@@ -7,6 +7,7 @@ import { Nav, type NavItem } from "@/ui/Nav";
 // Only screens that exist are in the navigation. New screens are added here when they ship.
 const NAV: NavItem[] = [
   { href: "/week", label: "Week", icon: "week" },
+  { href: "/supplies", label: "Supplies", icon: "supplies" },
   { href: "/leaks", label: "Leaks", icon: "leaks" },
   { href: "/money", label: "Money", icon: "money" },
   { href: "/connections", label: "Connections", icon: "connections" },

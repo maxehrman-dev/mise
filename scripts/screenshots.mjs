@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3000";
-const PAGES = (process.env.PAGES ?? "/,/week,/leaks,/money,/connections,/onboarding,/login,/does-not-exist").split(",");
+const PAGES = (process.env.PAGES ?? "/,/how-it-works,/connects,/plans,/questions,/week,/supplies,/leaks,/money,/connections,/onboarding,/login,/does-not-exist").split(",");
 {
   // Add every finding page linked from the brief.
   const b = await chromium.launch();

@@ -1,0 +1,44 @@
+// Words for the public site, in one place so the pages stay consistent.
+// Written for any independent small business; the sandbox happens to be a café.
+
+export const NAV = [
+  { href: "/how-it-works", label: "How it works" },
+  { href: "/connects", label: "What it connects to" },
+  { href: "/plans", label: "Plans" },
+  { href: "/questions", label: "Questions" },
+] as const;
+
+export const RULES = [
+  ["No forecast at all", "until it has seen 56 open days, including 8 of every weekday. Until then it shows how far along it is."],
+  ["One rainy day proves nothing.", "Rain, cold, holidays and promotions move a forecast only after at least 8 days show the same effect."],
+  ["New things are flagged, not guessed.", "A first pop-up or a holiday it has not seen widens the range and says why."],
+  ["Ranges come from its own misses,", "measured on weeks the forecast had not seen. It tells you how often it landed inside them."],
+] as const;
+
+export interface Tier { name: string; line: string; lead?: string; items: string[] }
+
+export const TIERS: Tier[] = [
+  {
+    name: "Free audit", line: "See what your numbers already say.",
+    items: ["Connect your point of sale and upload three months of supplier invoices", "Your first ranked leaks, each with the rows behind it", "One time, to see if Mise is worth it for your business"],
+  },
+  {
+    name: "Insights", line: "Know the week before it starts.", lead: "Everything in the audit, every week, plus:",
+    items: ["Week-ahead forecast with a range for each day", "Staffing suggestions hour by hour", "Supplies and deliveries, with run-out warnings", "Every leak, with evidence", "Monday email brief and Excel downloads"],
+  },
+  {
+    name: "Autopilot", line: "Approve a fix and Mise carries it out.", lead: "Everything in Insights, plus:",
+    items: ["Win-back texts to regulars who said yes to texts", "Shift, order and promotion changes, ready to approve", "Money-back tracker", "A record of every action and who approved it"],
+  },
+];
+
+export const FAQ: Array<[string, string]> = [
+  ["Is Mise only for cafés?", "No. It is for independent businesses that sell through a point of sale and buy supplies: cafés, bakeries, shops, tailors. The sandbox is a café because that was the first sample business."],
+  ["Does Mise only use Square?", "Square is the first point of sale it reads. Sales alone are not enough, so Mise also uses supplier invoices, your supply counts and deliveries, and your plans. What it connects to lists every source and which ones work today."],
+  ["Which point of sale does Mise work with?", "Square today. Tell us yours when you sign up; it decides what we connect next."],
+  ["Can Mise change anything in Square?", "No. Mise only reads. When it suggests a change, you approve it and make it yourself."],
+  ["How soon does the forecast work?", "It needs 56 open days of sales, including 8 of each weekday. Mise reads your last six months of history on the first sync, so most businesses get a forecast on day one."],
+  ["Do I have to count everything?", "No. Count only what you reorder and would hate to run out of. Two counts a few days apart are enough for Mise to learn how fast each one goes."],
+  ["What happens to my data?", "It is used only to run Mise for your business. It is never sold and never used to train AI models."],
+  ["What is the sandbox?", "Corner Table Café, a made-up café with six months of generated sales, supplies and deliveries. Click anything; nothing there is real."],
+];

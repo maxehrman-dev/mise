@@ -1,16 +1,18 @@
 # Mise
 
-Everything in its place. Mise is an operations analyst for independent cafés. It reads Square sales, staff hours and supplier invoices, forecasts each day of the coming week with an honest range, suggests the shifts to change, and finds the money leaking between sales and invoices. Every number traces back to the rows behind it.
+Everything in its place. Mise is an operations analyst for independent small businesses: cafés, bakeries, shops, tailors. It reads Square sales, staff hours and supplier invoices, tracks supplies and deliveries, forecasts each day of the coming week with an honest range, suggests the shifts to change, warns before anything runs out, and finds the money leaking between sales and invoices. Every number traces back to the rows behind it.
 
 ## Screens
 
 | Path | What it is |
 |---|---|
-| `/` | Public product page with the early access form. Its pictures are captures of the running app (`scripts/landing-shots.mjs`). |
+| `/` | Public home page with the early access form. Its pictures are captures of the running app (`scripts/landing-shots.mjs`). |
+| `/how-it-works`, `/connects`, `/plans`, `/questions` | The rest of the public site, one topic per page, each ending in the early access form. |
 | `/week` | Home. Week ahead forecast: day list with ranges, hours and staffing, what Mise has learned, accuracy, your plans. |
+| `/supplies` | What is on hand, deliveries this week, and what runs out before its next drop. Count a supply or mark a delivery received in place. |
 | `/leaks` | Ranked money leaks for the last full week. Each opens a finding with its evidence rows. |
 | `/money` | Fixes you approved and the money they brought back. |
-| `/connections` | Square, supplier invoices (CSV or Excel) and their freshness. |
+| `/connections` | Square, supplier invoices (CSV or Excel), their freshness, and the data map of everything Mise learns from (`docs/DATA-MAP.md`). |
 
 Every screen with numbers has a "Download for Excel" button.
 

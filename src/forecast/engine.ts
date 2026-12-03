@@ -53,7 +53,7 @@ export interface Calibrating {
   openDays: number;
   needDays: number;
   progress: number; // 0..1
-  readyOn: string | null; // estimated date the forecast becomes available, if the café keeps its usual days
+  readyOn: string | null; // estimated date the forecast becomes available, if the business keeps its usual days
   factors: Factor[];
 }
 export interface Ready {
@@ -286,7 +286,7 @@ function buildModel(ds: Dataset, stats: Map<string, DayStat>, learned: Learned, 
       if (h) {
         const r = learned.holidays.get(h.name);
         if (r !== undefined) { orders *= r; reasons.push({ label: `${h.name} (seen once)`, effect: r }); }
-        else unknowns.push({ title: h.name, note: "Mise has not seen this holiday at your café yet, so it did not adjust for it." });
+        else unknowns.push({ title: h.name, note: "Mise has not seen this holiday at your business yet, so it did not adjust for it." });
       }
       for (const [title, r] of learned.launch) {
         const e = ds.events.find((x) => x.title === title);

@@ -6,6 +6,7 @@ import { env } from "@/env";
 import { formatDate, formatWhen, hoursBetween } from "@/lib/time";
 import { InvoiceUpload } from "./InvoiceUpload";
 import { MatchRow } from "./MatchRow";
+import { DataMapKey, DataMapList } from "@/ui/DataMapList";
 
 export const metadata: Metadata = { title: "Connections" };
 
@@ -101,7 +102,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           <p className="muted small">
             {data.inv.lines
               ? `${data.inv.lines.toLocaleString("en-US")} invoice lines from ${data.suppliers.length} suppliers in ${data.inv.files} files, ${formatDate(data.inv.first!)} to ${formatDate(data.inv.last!, { month: "short", day: "numeric", year: "numeric" })}.`
-              : "No invoices yet. Upload a CSV export from a supplier to see what your ingredients cost."}
+              : "No invoices yet. Upload an Excel or CSV export from a supplier to see what your supplies really cost."}
           </p>
         </div>
         <InvoiceUpload suppliers={data.suppliers} primary={!(!session.isSample && !squareConnected && e.features.square)} />
@@ -112,7 +113,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           <h2 id="match-h">Items to match</h2>
           <p className="muted small">
             {data.unmatched.length
-              ? "Mise needs to know how these invoice items relate to your menu. Nothing is left out of your numbers silently."
+              ? "Mise needs to know how these invoice items relate to what you sell. Nothing is left out of your numbers silently."
               : "Every invoice item is matched to your menu or marked as supplies."}
           </p>
         </div>
@@ -124,6 +125,15 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
             ))}
           </ul>
         ) : null}
+      </section>
+
+      <section className="stack" aria-labelledby="map-h">
+        <div className="stack-tight">
+          <h2 id="map-h">Everything Mise learns from</h2>
+          <p className="muted small">A point of sale shows what sold. Costs, supplies, deliveries, bookings and bills fill in the rest. Each one you add answers more.</p>
+        </div>
+        <DataMapList />
+        <DataMapKey />
       </section>
     </div>
   );

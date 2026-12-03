@@ -202,7 +202,7 @@ a { color: inherit; text-underline-offset: 0.2em; }
 .table td, .table th { white-space: nowrap; }
 .legal { max-width: var(--measure); }
 .legal h2 { margin-top: var(--space-3); }
-.foot-links { display: flex; gap: var(--space-3); }
+.foot-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
 .foot-links a { display: inline-flex; align-items: center; min-height: var(--tap); }
 
 /* ---------------------------------------------------------------- Apple patterns (large titles, grouped lists, rings) */
@@ -373,6 +373,26 @@ h2.group-label, h3.group-label { line-height: var(--leading-body); }
   .only-narrow { display: block; width: min(100%, 18rem); margin: 0 auto; }
 }
 
+/* Supplies: status dot, quantity column, inline count. */
+.status-dot { width: var(--space-2); height: var(--space-2); border-radius: var(--radius); flex: none; border: 1px solid var(--muted); background: transparent; }
+.status-short { background: var(--loss); border-color: var(--loss); }
+.status-order { border-color: var(--loss); border-width: 2px; }
+.status-ok { background: var(--gain); border-color: var(--gain); }
+.attention-row { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.supply-row, .delivery-row { flex-wrap: wrap; }
+.supply-main { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 18rem; min-width: 0; }
+.supply-qty { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.count-form { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; flex-basis: 100%; }
+.count-form .input { width: 8rem; flex: none; }
+.supply-error { flex-basis: 100%; }
+.tag-late::before { background: var(--loss); }
+.status-in { background: var(--slate); border-color: var(--slate); }
+.datamap-row { align-items: flex-start; flex-wrap: wrap; }
+.datamap-sources { display: flex; flex-direction: column; gap: var(--space-1); flex: 0 1 16rem; }
+.datamap-key { gap: var(--space-4); }
+.delivery-lines { border: 0; margin: 0; padding: 0; }
+.line-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-2); }
+
 /* Product page: sticky bar, one-field early access form, tiers, questions. */
 .landing-top { position: sticky; top: 0; z-index: 2; background: var(--linen); border-bottom: var(--hairline); }
 .landing [id] { scroll-margin-top: calc(var(--tap) + var(--space-5)); }
@@ -439,3 +459,34 @@ h2.group-label, h3.group-label { line-height: var(--leading-body); }
   .how-shot img.only-narrow { display: block; width: min(100%, 20rem); margin: 0 auto; border: var(--hairline); border-radius: var(--radius); }
 }
 .band-grid .shot-frame { width: 100%; max-width: 24rem; justify-self: center; }
+
+/* Site pages: page links in the bar on wide screens, a scrolling tab row under
+   it below 1000px. Home "what Mise does" cards link into How it works. */
+.landing-links a[aria-current="page"] { font-weight: 600; text-decoration: underline; text-underline-offset: 0.3em; }
+.site-tabs { display: none; }
+@media (max-width: 1000px) {
+  .landing-links { display: none; }
+  .site-tabs { display: flex; gap: var(--space-1); overflow-x: auto; scrollbar-width: none; max-width: var(--content-max); margin: 0 auto; padding: 0 var(--space-3); }
+  .site-tabs::-webkit-scrollbar { display: none; }
+  .site-tabs a { display: inline-flex; align-items: center; flex: none; min-height: var(--tap); padding: 0 var(--space-3); color: var(--ink); text-decoration: none; font-size: var(--text-sm); border-bottom: 2px solid transparent; }
+  .site-tabs a[aria-current="page"] { font-weight: 600; border-bottom-color: var(--ink); }
+}
+.landing-h1 { font-size: var(--text-xl); line-height: 1.05; letter-spacing: -0.025em; }
+.page-intro { max-width: 46rem; }
+.does { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+.does-card { display: flex; flex-direction: column; gap: var(--space-2); height: 100%; padding: var(--space-4); background: var(--surface); border: var(--hairline); border-radius: var(--radius); color: var(--ink); text-decoration: none; transition: border-color var(--motion); }
+.does-more { margin-top: auto; text-decoration: underline; text-underline-offset: 0.3em; }
+@media (hover: hover) and (pointer: fine) { .does-card:hover { border-color: var(--muted); } }
+.rules-light li { border-top: var(--hairline); }
+.start-with { max-width: 46rem; }
+@media (max-width: 1100px) { .does { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) {
+  .landing-h1 { font-size: var(--text-lg); }
+  .does { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .does-card { padding: var(--space-3); }
+}
+.does-card .how-title { font-size: var(--text-md); }
+@media (max-width: 760px) {
+  .site-tabs { padding: 0 var(--space-1); gap: 0; justify-content: space-between; }
+  .site-tabs a { padding: 0 var(--space-2); }
+}

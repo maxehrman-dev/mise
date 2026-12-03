@@ -7,7 +7,7 @@ import "@/design/base.css";
 
 export const metadata: Metadata = {
   title: { default: "Mise", template: "%s | Mise" },
-  description: "Mise finds the money leaking between your sales and your supplier invoices, and shows the rows behind every number.",
+  description: "Mise plans the week ahead for independent small businesses: how busy each day will be, who to schedule, what to order before it runs out, and where money is leaking.",
   robots: { index: false, follow: false },
 };
 

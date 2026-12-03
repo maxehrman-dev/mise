@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ConnectionsIcon, LeaksIcon, MoneyIcon, WeekIcon } from "@/ui/Icons";
+import { ConnectionsIcon, LeaksIcon, MoneyIcon, SuppliesIcon, WeekIcon } from "@/ui/Icons";
 
-export interface NavItem { href: string; label: string; icon: "week" | "leaks" | "money" | "connections" }
+export interface NavItem { href: string; label: string; icon: "week" | "supplies" | "leaks" | "money" | "connections" }
 
-const ICONS = { week: WeekIcon, leaks: LeaksIcon, money: MoneyIcon, connections: ConnectionsIcon };
+const ICONS = { week: WeekIcon, supplies: SuppliesIcon, leaks: LeaksIcon, money: MoneyIcon, connections: ConnectionsIcon };
 
 export function Nav({ items }: { items: NavItem[] }) {
   const path = usePathname();

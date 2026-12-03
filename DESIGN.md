@@ -59,13 +59,14 @@ Read before building or changing any screen. `src/design/tokens.css` is the sour
 | Money | One `Money` component: sign, unit and period always present ("$1,240 lost, last 7 days"). |
 | Tables | Hairline rows, numbers right-aligned, labels muted and values strong. Header row on `--linen-raised`. |
 | Charts | Recharts restyled: one series in forest, comparison in muted, 2px lines, bars up to 24px with 4px rounded data ends, hairline grid, a legend for two series, direct labels on the key value, a table of every value under the chart. No dual axes. |
-| Navigation | Desktop: left sidebar. Mobile: bottom tab bar with four tabs, each a drawn line icon over a label: Week, Leaks, Money, Connections. A finding opens as its own screen with a back link to Leaks. Active tab: forest icon and text, 600 weight (forest-tint background on desktop). |
+| Navigation | Desktop: left sidebar. Mobile: bottom tab bar with five tabs, each a drawn line icon over a label: Week, Supplies, Leaks, Money, Connections. A finding opens as its own screen with a back link to Leaks. Active tab: forest icon and text, 600 weight (forest-tint background on desktop). |
 | Large title | Every app screen opens with a Newsreader title and a one-line lede, with its Excel download (secondary button) on the right. |
 | Grouped list | Apple-style inset group: one white surface, hairlines between rows, a 13px muted label above. Used for settings-like lists: learned factors, stats, plans. |
 | Range bar | Weather-app day row. Track on linen, the range in slate, a dot for the best estimate, all days on one shared scale. An outlined bar means something new that day. |
 | Ring | Progress toward a threshold (days of evidence, history needed, days inside the range). Ink on a border-tone track; muted when checked with no effect; dashed when there is no data source. |
 | Hours table | Bars for the expected range and estimate per hour above a real table of orders, usual staff and needed staff. Changed hours are slate cells with linen text. |
-| Homepage | A product page. A sticky linen bar: brand, three section links (wide screens only), a small "Try the sandbox" text link and a secondary "Get early access" button. The hero: eyebrow, 56px headline, one-sentence lede, the early access form (one email field and the page's only primary button), then a one-line sandbox link. Real product captures in a slate frame. "How Mise works" in five numbered steps on white, the slate evidence band, three tier cards with what each includes and no prices, a questions list of disclosure rows, and a closing early access form with a secondary button. |
+| Public site | Five pages sharing one sticky linen bar: brand, page links (a tab row under the bar below 1000px, current page underlined), a small sandbox or sign-in link and a secondary "Get early access" button that jumps to the page's form. Home: eyebrow, headline, one-sentence lede, the early access form (the page's only primary button), a sandbox line, real captures in a slate frame, and four linked cards. How it works: six numbered steps beside captures, then the slate evidence band. What it connects to: the data map. Plans: three tier cards, no prices. Questions: disclosure rows. Each topic page ends with the form and a secondary button. |
+| Supplies | Three grouped lists: "Needs you this week" (a status dot and one full sentence each), "Deliveries this week" (Received and Did not come only on deliveries due today or late), and "On hand" (the estimate, when it was counted, a one-line note and an inline Count). Filled loss dot means short, ringed means order soon, filled gain dot means fine. |
 | States (screens) | Loading: skeleton in the final layout's shape, with a line saying what is loading. Empty: what goes here, why it is empty, the action that fills it. Error: what happened, what to do next, a retry. Stale: a banner naming the source and how old the data is. |
 
 ## Motion
@@ -74,7 +75,7 @@ State changes only, 150ms ease-out (`--motion`), zero under reduced motion. No e
 
 ## Copy
 
-- Calm and plain, like a good operations manager. Specific verbs and objects from the café's world.
+- Calm and plain, like a good operations manager. Specific verbs and objects from the owner's world: orders, shifts, deliveries, counts.
 - Every number has a unit and a period.
 - No em dashes, emoji, eyebrow text, filler badges or "It's not X. It's Y."
 - Banned: unlock, supercharge, seamless, revolutionize, AI-powered, "coming soon", lorem ipsum, invented stats or testimonials. <!-- anti-vibe-ignore: lists banned words -->

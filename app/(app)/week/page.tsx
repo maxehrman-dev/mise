@@ -11,6 +11,10 @@ import { DownloadIcon } from "@/ui/Icons";
 import { WeekPlanner } from "./WeekPlanner";
 import { ApproveStaffing } from "./ApproveStaffing";
 import { Plans, type PlanRow } from "./Plans";
+import Link from "next/link";
+import { getSupplies } from "@/supplies/view";
+import { qty, supplyNote } from "@/supplies/engine";
+import type { Drop } from "./WeekPlanner";
 
 export const metadata: Metadata = { title: "Week ahead" };
 
@@ -20,6 +24,13 @@ export default async function WeekPage() {
   const b = await getBrief(session);
   const f = b.forecast;
   const today = localParts(session.now, session.timezone).date;
+  const sup = await getSupplies(session);
+  const drops: Record<string, Drop[]> = {};
+  for (const d of sup.upcoming) {
+    const date = d.late ? today : d.expectedOn;
+    (drops[date] ??= []).push({ supplier: d.supplier, window: d.window, lines: d.lines.map((l) => `${qty(l.qty)} ${l.unit} ${l.name.toLowerCase()}`).join(", ") });
+  }
+  const running = sup.supplies.filter((x) => x.status === "short" || x.status === "order");
 
   const plans: PlanRow[] = b.ds.events
     .filter((e) => e.endsOn >= today)
@@ -37,7 +48,7 @@ export default async function WeekPage() {
           <p className="lede">
             {f.status === "ready"
               ? `${formatRange(today, addDays(today, 6))}. Forecast from ${f.openDays} open days of your sales.`
-              : `Mise is learning your café from ${f.openDays} open days of sales.`}
+              : `Mise is learning your business from ${f.openDays} open days of sales.`}
           </p>
         </div>
         {f.status === "ready" ? (
@@ -52,7 +63,15 @@ export default async function WeekPage() {
         </div>
       ) : null}
 
-      {f.status === "calibrating" ? <Calibrating f={f} /> : <ReadyView f={f} today={today} approved={f.staffing.filter((c) => b.actions.has(staffingKey(c)))} />}
+      {running.length ? (
+        <div className="notice" role="status">
+          <span className="strong">{running.length === 1 ? `${running[0]!.name} needs ordering` : `${running.length} supplies need ordering`}</span>
+          {running.slice(0, 2).map((x) => <span key={x.id} className="small">{x.name}: {supplyNote(x, today)}</span>)}
+          <Link href="/supplies" className="btn-link">Open Supplies</Link>
+        </div>
+      ) : null}
+
+      {f.status === "calibrating" ? <Calibrating f={f} /> : <ReadyView f={f} today={today} drops={drops} approved={f.staffing.filter((c) => b.actions.has(staffingKey(c)))} />}
 
       <section className="stack" aria-labelledby="learned-h">
         <div className="section-head">
@@ -86,7 +105,7 @@ function planStatus(e: { kind: string; title: string }, f: Forecast): string {
 }
 
 // ------------------------------------------------------------------ ready
-function ReadyView({ f, today, approved }: { f: Ready; today: string; approved: StaffingChange[] }) {
+function ReadyView({ f, today, drops, approved }: { f: Ready; today: string; drops: Record<string, Drop[]>; approved: StaffingChange[] }) {
   const open = f.days.filter((d) => !d.closed);
   const orders = open.reduce((s, d) => s + d.orders, 0);
   const sales = open.reduce((s, d) => s + d.salesCents, 0);
@@ -147,7 +166,7 @@ function ReadyView({ f, today, approved }: { f: Ready; today: string; approved: 
         </div>
       </section>
 
-      <WeekPlanner days={f.days} today={today} />
+      <WeekPlanner days={f.days} today={today} drops={drops} />
     </>
   );
 }
@@ -162,7 +181,7 @@ function Calibrating({ f }: { f: Extract<Forecast, { status: "calibrating" }> })
         <span className="small muted">of {f.needDays} days</span>
       </Ring>
       <div className="stack">
-        <h2 id="cal-h">Mise is still getting a read on your café</h2>
+        <h2 id="cal-h">Mise is still getting a read on your business</h2>
         <p>
           It forecasts once it has seen {f.needDays} open days, including 8 of every weekday. Until then it shows nothing rather than a guess.
           {f.readyOn ? ` At your usual pace, check back around ${formatDate(f.readyOn, { weekday: "long", month: "long", day: "numeric" })}.` : ""}
