@@ -7,7 +7,7 @@
   --surface: #FFFFFF;
   --slate: #2E3B46;
   --ink: #1E2830;
-  --muted: #5B6872;
+  --muted: #4D5963;
   --border: #E1DBCF;
   --forest: #1F4A33;
   --forest-tint: #E4ECE3;
@@ -36,8 +36,10 @@
   --space-6: 3rem;
   --space-7: 4rem;
 
-  /* Shape: one radius, hairlines instead of shadows. */
+  /* Shape: cards 16, controls and inner pieces 8, pills fully round. Hairlines instead of shadows. */
   --radius: 8px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
   --hairline: 1px solid var(--border);
 
   /* Motion: state changes only, under 200ms. */

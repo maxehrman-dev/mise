@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDate, localParts } from "@/lib/time";
 import { redirect } from "next/navigation";
 import { getSession } from "@/auth/session";
 import { BrandMark } from "@/ui/BrandMark";
@@ -47,10 +48,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="mobile-brand">
           <BrandMark size={20} />
           <span className="strong">{session.businessName}</span>
-          {session.isSample ? <span className="sample-tag">Sample data</span> : null}
           {tucked ? <Link className="btn-link mobile-connections" href="/connections">Connections</Link> : null}
           <BusinessSwitch current={session.businessId} businesses={session.businesses} />
         </div>
+        {session.isSample ? (
+          <p className="sandbox-note small muted">
+            Sample business: made-up data, with the clock stopped at {formatDate(localParts(session.now, session.timezone).date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}, 8:00 am. Nothing here is real.
+          </p>
+        ) : null}
         {children}
       </main>
     </div>

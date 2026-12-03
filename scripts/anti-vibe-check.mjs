@@ -67,7 +67,7 @@ const RULES = [
     const m = l.match(/(border-radius|borderRadius)\s*:\s*([^;,}]+)/);
     if (!m) return null;
     const v = m[2].trim().replace(/['"]/g, "");
-    return /^(var\(--radius\)|0|0px|\$\{radius)$/.test(v) ? null : `Radius "${v}". One radius for the whole app: var(--radius).`;
+    return /^(var\(--radius(-lg|-pill)?\)|0|0px|\$\{radius)$/.test(v) ? null : `Radius "${v}". Use the radius scale: var(--radius), var(--radius-lg) or var(--radius-pill).`;
   }],
   ["font-size", (f, e) => CODE_EXT.has(e) && !TOKEN_FILES.has(f), (l) => {
     const m = l.match(/(font-size|fontSize)\s*:\s*([^;,}]+)/);

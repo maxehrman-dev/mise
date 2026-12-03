@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/auth/session";
 import { db } from "@/db";
 import { findingId } from "@/brief/service";
-import { formatMoney, formatWhole } from "@/lib/money";
+import { formatMoney } from "@/lib/money";
 import { formatDate, formatWhen, localParts, zonedTime } from "@/lib/time";
 import { DownloadIcon } from "@/ui/Icons";
 
@@ -55,7 +55,7 @@ export default async function MoneyPage() {
 
       <section className="recovered" aria-label={`Recovered in ${monthName}`}>
         <span className="small muted">Recovered in {monthName}</span>
-        <span className="figure gain">+{formatWhole(data.month.cents)}</span>
+        <span className="figure gain">+{formatMoney(data.month.cents, { cents: true })}</span>
         <span>
           {data.month.customers
             ? `From ${data.month.customers} regulars who came back after a win-back text, over ${data.month.visits} visits.`
@@ -67,7 +67,7 @@ export default async function MoneyPage() {
       <section className="stack" aria-labelledby="fixes-h">
         <h2 id="fixes-h">Fixes you approved</h2>
         {data.actions.length ? (
-          <div className="table-wrap">
+          <div className="table-wrap table-stack">
             <table className="table">
               <thead><tr><th scope="col">Approved</th><th scope="col">Fix</th><th scope="col">Status</th><th scope="col" className="num">Recovered</th></tr></thead>
               <tbody>
@@ -81,10 +81,10 @@ export default async function MoneyPage() {
                   const label = a.kind === "winback" ? KIND.winback : String(a.payload.instruction ?? KIND[a.kind]);
                   return (
                     <tr key={a.id}>
-                      <td>{formatWhen(a.approved_at, session.timezone, session.now)}</td>
-                      <td><Link href={a.finding_key.startsWith("forecast:") ? "/week" : a.finding_key.startsWith("drop:") ? "/drops" : `/findings/${findingId(a.finding_key)}`}>{label}</Link></td>
-                      <td>{status}</td>
-                      <td className="num">{a.kind === "winback" ? <span className="gain">+{formatMoney(a.recovered)}</span> : <span className="muted">Not measured yet</span>}</td>
+                      <td data-label="Approved">{formatWhen(a.approved_at, session.timezone, session.now)}</td>
+                      <td data-label="Fix"><Link href={a.finding_key.startsWith("forecast:") ? "/week" : a.finding_key.startsWith("drop:") ? "/drops" : `/findings/${findingId(a.finding_key)}`}>{label}</Link></td>
+                      <td data-label="Status">{status}</td>
+                      <td className="num" data-label="Recovered">{a.kind === "winback" ? <span className="gain">+{formatMoney(a.recovered)}</span> : <span className="muted">Not measured yet</span>}</td>
                     </tr>
                   );
                 })}
@@ -102,17 +102,17 @@ export default async function MoneyPage() {
       {data.visits.length ? (
         <section className="stack" aria-labelledby="visits-h">
           <h2 id="visits-h">Customers who came back</h2>
-          <div className="table-wrap">
+          <div className="table-wrap table-stack">
             <table className="table">
               <thead><tr><th scope="col">Customer</th><th scope="col">Texted</th><th scope="col">First visit back</th><th scope="col" className="num">Visits</th><th scope="col" className="num">Spent since</th></tr></thead>
               <tbody>
                 {data.visits.map((v, i) => (
                   <tr key={i}>
-                    <td>{v.name}</td>
-                    <td>{formatDate(localParts(v.sent_at, session.timezone).date)}</td>
-                    <td>{formatDate(localParts(v.first_back, session.timezone).date)}</td>
-                    <td className="num">{v.visits}</td>
-                    <td className="num gain">+{formatMoney(v.amount_cents, { cents: true })}</td>
+                    <td data-label="Customer">{v.name}</td>
+                    <td data-label="Texted">{formatDate(localParts(v.sent_at, session.timezone).date)}</td>
+                    <td data-label="First visit back">{formatDate(localParts(v.first_back, session.timezone).date)}</td>
+                    <td className="num" data-label="Visits">{v.visits}</td>
+                    <td className="num gain" data-label="Spent since">+{formatMoney(v.amount_cents, { cents: true })}</td>
                   </tr>
                 ))}
               </tbody>

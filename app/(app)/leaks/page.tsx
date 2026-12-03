@@ -77,11 +77,6 @@ export default async function BriefPage() {
         </div>
         {cost.length > 1 ? (
           <div className="split" aria-label="Where the money goes">
-            <div className="split-bar" aria-hidden="true">
-              {cost.map((f) => (
-                <span key={f.key} style={{ flexGrow: f.impactCents, flexBasis: 0 }}>{Math.round((f.impactCents / b.weeklyCostCents) * 100)}%</span>
-              ))}
-            </div>
             <ul className="split-legend">
               {cost.map((f) => (
                 <li key={f.key}><span>{FINDING_LABELS[f.type]}</span><span className="amt">{"−"}{formatWhole(f.impactCents)} a week</span></li>

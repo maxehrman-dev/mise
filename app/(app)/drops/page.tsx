@@ -52,7 +52,7 @@ export default async function DropsPage() {
       {next ? (
         <section className="stack-lg" aria-labelledby="next-h">
           <div className="stack-tight">
-            <span className="eyebrow">Decide {when(next.decideBy)}{next.product.supplier ? `, for ${next.product.supplier}` : ""}</span>
+            <span className="small strong">Decide {when(next.decideBy)}{next.product.supplier ? `, for ${next.product.supplier}` : ""}</span>
             <h2 id="next-h">{next.product.name}</h2>
             <span className="muted">Releases {when(next.product.releaseOn)}. {next.product.supplier ?? "Your distributor"} offered {cases(next.product.offered)} of {next.product.perCase}, at {formatMoney(next.product.boxCost)} a box.</span>
           </div>

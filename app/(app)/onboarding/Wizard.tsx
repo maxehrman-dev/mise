@@ -61,7 +61,7 @@ export function Wizard({ initial, initialPlan, isSample, businesses, currentId }
   return (
     <div className="wizard stack-lg">
       <div className="stack-tight">
-        <span className="eyebrow">Step {step + 1} of {STEPS.length}</span>
+        <span className="small strong">Step {step + 1} of {STEPS.length}</span>
         <div className="progress" role="progressbar" aria-label="Setup questions" aria-valuemin={1} aria-valuemax={STEPS.length} aria-valuenow={step + 1}>
           <span style={{ width: `${((step + 1) / STEPS.length) * 100}%` }} />
         </div>
@@ -190,7 +190,7 @@ function Plan({ plan, profile, saved, isSample, businesses, currentId, heading, 
   return (
     <div className="stack-xl">
       <header className="stack-tight">
-        <span className="eyebrow">Setup plan for {profile.name}</span>
+        <span className="small muted">Setup plan for {profile.name}</span>
         <h2 ref={heading} tabIndex={-1}>{now.filter((s) => !s.done).length} steps, about {minutes} minutes</h2>
         <p className="lede">Each one answers more about your {v.label.toLowerCase()}.{goals.length ? ` Your goals, ${goals.map((g) => g.label.toLowerCase()).join(" and ")}, come first.` : ""}</p>
         {isSample ? <p className="small muted">A preview: this is a sample business, so nothing was saved.</p> : saved ? <p className="small" role="status">Saved. Your screens now match a {v.label.toLowerCase()}.</p> : null}
