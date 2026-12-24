@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CloseCta } from "../CloseCta";
 import { TIERS } from "../content";
 
@@ -24,6 +25,7 @@ export default function Plans() {
                 <ul className="tier-list">
                   {t.items.map((item) => <li key={item}>{item}</li>)}
                 </ul>
+                <Link href={t.more.href} className="btn-link tier-more">{t.more.label}</Link>
               </li>
             ))}
           </ol>

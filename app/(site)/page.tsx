@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { env } from "@/env";
 import { EarlyAccess } from "./EarlyAccess";
+import { HashRedirect } from "./HashRedirect";
 import weekDesktop from "../../public/landing/week-desktop.png";
 import weekPhone from "../../public/landing/week-phone.png";
 
@@ -15,17 +16,19 @@ export const metadata: Metadata = {
   description: "Mise plans the week ahead for independent small businesses: how busy each day will be, who to schedule, what to order before it runs out, and where money is leaking.",
 };
 
+// Named after the screens in the app, so the words match what you see inside.
 const DOES = [
-  { title: "Plan the week", body: "Orders to expect each day, with an honest range, and the shifts to change.", href: "/how-it-works#step-plan" },
-  { title: "Never run out", body: "What is on the shelf, what is coming, and what runs out before the next delivery.", href: "/how-it-works#step-stock" },
-  { title: "Find the leaks", body: "Price rises, waste, overstaffed hours and regulars who stopped coming, with the rows behind each.", href: "/how-it-works#step-fix" },
-  { title: "See what came back", body: "Every fix you approve is tracked, and money counts only when Mise can show it.", href: "/how-it-works#step-track" },
+  { screen: "Week", title: "Plan the week", body: "Orders to expect each day, with an honest range, and the shifts to change.", href: "/how-it-works#step-plan" },
+  { screen: "Supplies", title: "Never run out", body: "What is on the shelf, what is coming, and what runs out before the next delivery.", href: "/how-it-works#step-stock" },
+  { screen: "Leaks", title: "Find the leaks", body: "Price rises, waste, overstaffed hours and regulars who stopped coming, with the rows behind each.", href: "/how-it-works#step-fix" },
+  { screen: "Money", title: "See what came back", body: "Every fix you approve is tracked, and money counts only when Mise can show it.", href: "/how-it-works#step-track" },
 ];
 
 export default function Home() {
   const demo = env().DEMO_MODE;
   return (
     <>
+      <HashRedirect />
       <section className="landing-hero" aria-labelledby="hero-h">
         <div className="landing-copy" id="join">
           <p className="eyebrow">For independent cafés and shops on Square. Early access.</p>
@@ -45,6 +48,7 @@ export default function Home() {
           <figure className="phone">
             <Image src={weekPhone} alt="The same Week ahead screen on a phone." sizes="15rem" />
           </figure>
+          <p className="small muted shot-note">Real screens from the sandbox, with sample data.</p>
         </div>
       </section>
 
@@ -55,9 +59,9 @@ export default function Home() {
             {DOES.map((d) => (
               <li key={d.title}>
                 <Link href={d.href} className="does-card">
+                  <span className="small strong does-screen">{d.screen}</span>
                   <span className="how-title">{d.title}</span>
                   <span>{d.body}</span>
-                  <span className="small strong does-more" aria-hidden="true">How it works</span>
                 </Link>
               </li>
             ))}

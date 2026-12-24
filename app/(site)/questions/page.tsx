@@ -10,16 +10,16 @@ export default function Questions() {
   return (
     <>
       <section className="landing-section" aria-labelledby="faq-h">
-        <div className="landing-inner faq-grid">
+        <div className="landing-inner stack-xl">
           <h1 id="faq-h" className="landing-h1">Questions</h1>
-          <div className="group">
-            {faq.map(([q, a], i) => (
-              <details key={q} className="faq" open={i === 0}>
-                <summary>{q}</summary>
-                <p>{a}</p>
-              </details>
+          <dl className="qa">
+            {faq.map(([q, a]) => (
+              <div key={q}>
+                <dt>{q}</dt>
+                <dd>{a}</dd>
+              </div>
             ))}
-          </div>
+          </dl>
         </div>
       </section>
       <CloseCta id="faq" />

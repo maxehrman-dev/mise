@@ -25,6 +25,8 @@ export default function Privacy() {
         <p>Disconnecting Square stops new reads. To delete everything Mise holds about your business, reply to any email from Mise or write from the address on your account; we delete it within 30 days and confirm when it is done.</p>
         <h2>Early access list</h2>
         <p>If you join the early access list, Mise keeps your email and, if you tell us, which point of sale you use. We use them only to write to you when your spot opens. Reply to that email to be taken off the list, and we delete your details.</p>
+        <h2>Cookies</h2>
+        <p>Mise uses cookies only to make the app work: to keep you signed in and to remember which business you are viewing. The sandbox adds two that remember the changes you make there, for up to 7 days. None are used for advertising or tracking.</p>
         <h2>Questions</h2>
         <p>Reply to any email from Mise, and a person will answer.</p>
       </section>
