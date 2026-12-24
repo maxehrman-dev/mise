@@ -7,7 +7,7 @@ import { UndoApproval } from "@/ui/Undo";
 export function ApproveDrop({ productKey, undoKey, label, approved }: { productKey: string; undoKey: string; label: string; approved: string | null }) {
   const [state, setState] = useState<DropState>(null);
   const [pending, start] = useTransition();
-  if (approved) return <p className="small" role="status"><span className="tag">Approved</span> {state?.ok ? state.message : approved} <UndoApproval keys={[undoKey]} what="this order" /></p>;
+  if (approved) return <p className="small" role="status"><span className="tag">Approved</span> {state?.ok ? state.message.replace(/^Approved\. /, "") : approved} <UndoApproval keys={[undoKey]} what="this order" /></p>;
   return (
     <div className="stack-tight">
       <div className="row">

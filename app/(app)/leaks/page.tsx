@@ -106,7 +106,7 @@ export default async function BriefPage() {
             <span className="small muted">Lost sales, not costs, so they are not in the total above</span>
           </div>
           <ol className="leaks">
-            {b.salesFindings.map((f) => <LeakRow key={f.key} f={f} rank={cost.length + 1} max={null} approved={b.actions.has(f.key)} />)}
+            {b.salesFindings.map((f, i) => <LeakRow key={f.key} f={f} rank={cost.length + i + 1} max={null} approved={b.actions.has(f.key)} />)}
           </ol>
         </section>
       ) : null}

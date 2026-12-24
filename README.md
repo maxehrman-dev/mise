@@ -61,4 +61,5 @@ Optional: `ANTHROPIC_API_KEY` for plain-English explanations (the model never do
 - `PLAN.md`: plan, schema and the math behind each finding.
 - `DECISIONS.md`: every judgment call, including the forecast's evidence rules.
 - `DESIGN.md`: palette, type, components and what is not allowed.
+- `docs/pitch/`: demo script and interview questions.
 - `docs/strategy/`: competitors, positioning, pricing assumptions.
