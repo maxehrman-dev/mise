@@ -1,8 +1,8 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { db } from "@/db";
 import { getSession } from "@/auth/session";
+import { record, refresh } from "@/demo/journal";
 import { rateLimit } from "@/lib/rateLimit";
 import { columnMapSchema, importInvoiceCsv, MAX_UPLOAD_BYTES, type RowError } from "@/connectors/invoices/importer";
 import { log } from "@/lib/log";
@@ -34,12 +34,13 @@ export async function uploadInvoices(input: unknown): Promise<UploadState> {
     const res = await d.asUser(session.userId, async (sql) => {
       const r = await importInvoiceCsv(sql, { businessId: session.businessId, uploadedBy: session.userId, at: session.demo ? session.now : undefined, ...parsed.data });
       if (r.status === "imported") {
-        await sql.query(`insert into audit_log(business_id, actor_kind, actor_id, event, details) values ($1,'user',$2,'invoices.imported',$3)`,
-          [session.businessId, session.userId, JSON.stringify({ file: parsed.data.fileName, supplier: parsed.data.supplierName, rows: r.imported, skipped: r.skippedDuplicateRows })]);
+        await sql.query(`insert into audit_log(business_id, actor_kind, actor_id, event, details, created_at) values ($1,'user',$2,'invoices.imported',$3,$4)`,
+          [session.businessId, session.userId, JSON.stringify({ file: parsed.data.fileName, supplier: parsed.data.supplierName, rows: r.imported, skipped: r.skippedDuplicateRows }), session.now]);
       }
       return r;
     });
-    revalidatePath("/", "layout");
+    if (res.status === "imported") await keepUpload(session.businessId, parsed.data);
+    refresh();
     if (res.status === "duplicate_file") return { kind: "duplicate", fileName: res.duplicateOf?.fileName ?? "an earlier file" };
     if (res.status === "invalid") return { kind: "invalid", errors: res.errors.slice(0, 20) };
     return { kind: "imported", imported: res.imported, skipped: res.skippedDuplicateRows, unmatched: res.unmatched.length };
@@ -47,6 +48,12 @@ export async function uploadInvoices(input: unknown): Promise<UploadState> {
     log.error("invoices.upload_failed", { error: err instanceof Error ? err.message : String(err) });
     return { kind: "error", message: "The file could not be saved. Nothing was imported. Try again in a minute." };
   }
+}
+
+/** Remembers a sandbox upload. A big file does not fit in the cookie, so only this server's copy keeps it. */
+async function keepUpload(businessId: string, input: z.infer<typeof uploadInput>) {
+  if (input.text.length <= 1200) await record(businessId, "invoice", [input]);
+  else await record(businessId, "local", []);
 }
 
 const matchInput = z.discriminatedUnion("kind", [
@@ -61,7 +68,8 @@ const matchInput = z.discriminatedUnion("kind", [
 
 export type MatchState = { ok: true } | { ok: false; message: string } | null;
 
-export async function saveMatch(input: unknown): Promise<MatchState> {
+/** `supplier`: its name, used by a sandbox replay, where a supplier added by an upload has a new id. */
+export async function saveMatch(input: unknown, supplier?: string): Promise<MatchState> {
   const session = await getSession();
   if (!session) return { ok: false, message: "Your session ended. Sign in again." };
   const parsed = matchInput.safeParse(input);
@@ -72,7 +80,8 @@ export async function saveMatch(input: unknown): Promise<MatchState> {
   const d = await db();
   const ok = await d.asUser(session.userId, async (sql) => {
     // Row-level security hides other businesses' rows, so these return nothing for a foreign id.
-    const [sup] = await sql.query(`select 1 from suppliers where id = $1 and business_id = $2`, [m.supplierId, session.businessId]);
+    const [sup] = await sql.query<{ id: string; name: string }>(`select id, name from suppliers where business_id = $2 and (id = $1 or name = $3) order by (id = $1) desc limit 1`,
+      [m.supplierId, session.businessId, supplier ?? ""]);
     if (!sup) return false;
     if (m.kind !== "not_menu") {
       const [item] = await sql.query(`select 1 from catalog_items where id = $1 and business_id = $2`, [m.itemId, session.businessId]);
@@ -80,15 +89,16 @@ export async function saveMatch(input: unknown): Promise<MatchState> {
     }
     await sql.query(
       `insert into ingredient_mappings(business_id, supplier_id, supplier_sku, kind, catalog_item_id, usage_milli, usage_unit, perishable, created_by)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-      [session.businessId, m.supplierId, m.sku, m.kind, m.kind === "not_menu" ? null : m.itemId, usageMilli, m.kind === "ingredient" ? m.unit : null,
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9) on conflict do nothing`,
+      [session.businessId, sup.id, m.sku, m.kind, m.kind === "not_menu" ? null : m.itemId, usageMilli, m.kind === "ingredient" ? m.unit : null,
         m.kind === "finished_good" ? m.perishable : false, session.userId]);
-    await sql.query(`insert into audit_log(business_id, actor_kind, actor_id, event, details) values ($1,'user',$2,'invoices.matched',$3)`,
-      [session.businessId, session.userId, JSON.stringify({ sku: m.sku, kind: m.kind })]);
-    return true;
+    await sql.query(`insert into audit_log(business_id, actor_kind, actor_id, event, details, created_at) values ($1,'user',$2,'invoices.matched',$3,$4)`,
+      [session.businessId, session.userId, JSON.stringify({ sku: m.sku, kind: m.kind }), session.now]);
+    return sup.name;
   });
   if (!ok) return { ok: false, message: "That supplier or menu item is not in your business. Reload the page and try again." };
-  revalidatePath("/", "layout");
+  await record(session.businessId, "match", [m, ok]);
+  refresh();
   return { ok: true };
 }
 

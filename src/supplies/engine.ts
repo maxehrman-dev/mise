@@ -13,6 +13,7 @@ import { addDays, daysBetween, formatDate, localParts } from "@/lib/time";
 
 export const MIN_LEARN_DAYS = 6;
 export const LOOKBACK_DAYS = 42;
+export const REORDER_DAYS = 14;
 const DAY_MS = 86_400_000;
 
 export interface Supply { id: string; name: string; unit: string; supplier: string | null }
@@ -34,6 +35,7 @@ export interface SupplyView {
   runsOutOn: string | null;
   next: { date: string; supplier: string; qty: number } | null;
   shortBy: number | null; // how much more the next delivery needs to cover the gap
+  orderQty: number | null; // nothing planned: about two weeks of use, in whole units
   learnOn: string | null; // when a second count would let Mise learn the rate
   basisDays: number; // days of counts behind the rate
   inconsistent: number; // count windows skipped because a delivery was probably not recorded
@@ -79,7 +81,7 @@ export function computeSupplies(args: {
     const base: SupplyView = {
       id: s.id, name: s.name, unit: s.unit, supplier: s.supplier, status: "uncounted",
       lastCount: last ? { at: last.at, qty: last.qty } : null, dailyUse: null, onHandNow: null, daysLeft: null, runsOutOn: null,
-      next: nextView, shortBy: null, learnOn: null, basisDays: 0, inconsistent: 0,
+      next: nextView, shortBy: null, orderQty: null, learnOn: null, basisDays: 0, inconsistent: 0,
     };
     if (!last) return base;
 
@@ -115,7 +117,8 @@ export function computeSupplies(args: {
         if (daysLeft < until) { status = "short"; shortBy = Math.ceil((rate * until - onHand) / 1000) * 1000; } // whole units: nobody orders 9.4 cartons
       } else if (daysLeft < 7) status = "order";
     }
-    return { ...base, status, dailyUse: daily, onHandNow: onHand, daysLeft, runsOutOn, shortBy, basisDays: Math.round(days), inconsistent };
+    const orderQty = status === "order" ? Math.ceil((rate * REORDER_DAYS) / 1000) * 1000 : null;
+    return { ...base, status, dailyUse: daily, onHandNow: onHand, daysLeft, runsOutOn, shortBy, orderQty, basisDays: Math.round(days), inconsistent };
   }).sort((a, b) => ORDER[a.status] - ORDER[b.status] || (a.daysLeft ?? 1e9) - (b.daysLeft ?? 1e9) || a.name.localeCompare(b.name));
 
   const horizon = addDays(today, 6);
@@ -153,7 +156,7 @@ export function supplyNote(s: SupplyView, today: string): string {
     case "uncounted": return "Not counted yet. Count it once to start.";
     case "learning": return `Count again ${s.learnOn === today ? "today" : `on ${day(s.learnOn!)}`} or later. Two counts a few days apart show how fast it goes.`;
     case "short": return `Runs out around ${day(s.runsOutOn!)}, before the ${s.next!.supplier} delivery ${day(s.next!.date)}. Order about ${qty(s.shortBy!)} more ${s.unit}, or ask ${s.next!.supplier} to come sooner.`;
-    case "order": return `${left(s.daysLeft!)} and no delivery planned. Order this week.`;
+    case "order": return `${left(s.daysLeft!)} and no delivery planned. Order about ${qty(s.orderQty!)} ${s.unit} this week, enough for ${REORDER_DAYS} days.`;
     case "ok": return s.next
       ? `${left(s.daysLeft!)}. Next delivery ${day(s.next.date)} from ${s.next.supplier}.`
       : `${left(s.daysLeft!)}.`;
@@ -173,12 +176,27 @@ export function supplyShort(s: SupplyView, today: string): string {
   }
 }
 
+export interface Busy { factor: number; nextOrders: number; usualOrders: number }
+
 /** Next week's expected orders against the average of the last four weeks; null without a forecast. */
-export function busyFactor(forecastOrders: number[], ordersPerDate: Map<string, number>, today: string): number | null {
+export function busyFactor(forecastOrders: number[], ordersPerDate: Map<string, number>, today: string): Busy | null {
   if (!forecastOrders.length) return null;
   let past = 0;
   for (let i = 1; i <= 28; i++) past += ordersPerDate.get(addDays(today, -i)) ?? 0;
   if (past <= 0) return null;
   const week = forecastOrders.reduce((a, b) => a + b, 0) * (7 / forecastOrders.length);
-  return week / (past / 4);
+  return { factor: week / (past / 4), nextOrders: Math.round(week), usualOrders: Math.round(past / 4) };
+}
+
+/** The order, ready to send: the owner reads it and presses send in their own email. Mise orders nothing. */
+export function orderEmail(s: SupplyView, business: string, today: string): { subject: string; body: string } | null {
+  const day = (d: string) => (d === today ? "today" : formatDate(d, { weekday: "long", month: "long", day: "numeric" }));
+  const item = `${s.name.toLowerCase()}`;
+  if (s.status === "short" && s.next && s.shortBy) {
+    return { subject: `Order change from ${business}`, body: `Hi,\n\nPlease add ${qty(s.shortBy)} ${s.unit} of ${item} for us, and send it before our delivery on ${day(s.next.date)} if you can. We run out around ${day(s.runsOutOn!)}.\n\nThank you,\n${business}` };
+  }
+  if (s.status === "order" && s.orderQty) {
+    return { subject: `Order from ${business}`, body: `Hi,\n\nPlease send ${qty(s.orderQty)} ${s.unit} of ${item} this week, and tell us which day it will arrive.\n\nThank you,\n${business}` };
+  }
+  return null;
 }

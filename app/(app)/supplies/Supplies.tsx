@@ -2,7 +2,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { safeAction } from "@/ui/safeAction";
-import { addDeliveryAction, addSupplyAction, countAction, settleDeliveryAction, type ActionState } from "./actions";
+import { addDeliveryAction, addSupplyAction, countAction, settleDeliveryAction, supplierContactAction, unsettleDeliveryAction, type ActionState } from "./actions";
 
 const fail = (message: string): ActionState => ({ ok: false, message });
 
@@ -64,8 +64,8 @@ export function DeliveryRow({ d }: { d: DeliveryRowData }) {
   return (
     <li className="group-row delivery-row">
       <div className="supply-main">
-        <span className="strong">{d.when}{d.late ? <span className="tag tag-late">Not marked</span> : null}</span>
-        <span>{d.supplier}: {d.lines}</span>
+        <span className="strong">{d.supplier}{d.late ? <span className="tag tag-late">Not marked</span> : null}</span>
+        <span>{d.lines}{d.when ? <span className="muted">. {d.when.replace(/^./, (c) => c.toUpperCase())}</span> : null}</span>
       </div>
       {d.actionable ? (
         <div className="row">
@@ -74,6 +74,46 @@ export function DeliveryRow({ d }: { d: DeliveryRowData }) {
         </div>
       ) : null}
       {state && !state.ok ? <div className="supply-error"><Feedback state={state} /></div> : null}
+    </li>
+  );
+}
+
+/** Undo for a delivery marked received or not delivered. */
+export function UndoDelivery({ id, what }: { id: string; what: string }) {
+  const [state, setState] = useState<ActionState>(null);
+  const [saving, start] = useTransition();
+  return (
+    <>
+      <button type="button" className="btn-link undo" disabled={saving}
+        onClick={() => start(async () => setState(await safeAction(() => unsettleDeliveryAction(id), fail)))}>
+        {saving ? "Undoing..." : "Undo"}<span className="visually-hidden"> {what}</span>
+      </button>
+      {state && !state.ok ? <Feedback state={state} /> : null}
+    </>
+  );
+}
+
+export interface ContactData { name: string; email: string | null; phone: string | null; supplies: string }
+
+/** Who to order from. Edited in place; shown next to anything that needs ordering. */
+export function ContactRow({ c, index }: { c: ContactData; index: number }) {
+  const [state, save, saving] = useActionState((prev: ActionState, form: FormData) => safeAction(() => supplierContactAction(prev, form), fail), null);
+  return (
+    <li className="group-row contact-row">
+      <div className="supply-main">
+        <span className="strong">{c.name}</span>
+        <span className="small muted">{[c.phone, c.email].filter(Boolean).join(", ") || "No contact saved"}{c.supplies ? `. ${c.supplies}` : ""}</span>
+      </div>
+      <details className="disclosure">
+        <summary className="btn btn-text">{c.phone || c.email ? "Edit" : "Add contact"}<span className="visually-hidden"> {c.name}</span></summary>
+        <form action={save} className="count-form" noValidate>
+          <input type="hidden" name="name" value={c.name} />
+          <div className="field"><label htmlFor={`con-phone-${index}`}>Phone</label><input id={`con-phone-${index}`} name="phone" type="tel" className="input" defaultValue={c.phone ?? ""} maxLength={40} autoComplete="off" /></div>
+          <div className="field contact-email"><label htmlFor={`con-email-${index}`}>Order email</label><input id={`con-email-${index}`} name="email" type="email" className="input" defaultValue={c.email ?? ""} maxLength={254} autoComplete="off" /></div>
+          <button type="submit" className="btn btn-secondary" disabled={saving}>{saving ? "Saving..." : "Save contact"}</button>
+          <Feedback state={state} />
+        </form>
+      </details>
     </li>
   );
 }

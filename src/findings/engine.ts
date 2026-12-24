@@ -1,3 +1,4 @@
+import { leakKey } from "./setAside";
 import type { Dataset } from "./dataset";
 import { makeCtx } from "./context";
 import { overstaffing } from "./overstaffing";
@@ -40,4 +41,12 @@ export function computeBrief(ds: Dataset, asOf: Date): Brief {
     weeklyCostCents: costFindings.reduce((s, f) => s + f.impactCents, 0),
     weeklySalesCents: salesFindings.reduce((s, f) => s + f.impactCents, 0),
   };
+}
+
+/** The same brief without the leaks the owner set aside: gone from the lists and the totals, still in `results`. */
+export function withoutSetAside(b: Brief, keys: { has(key: string): boolean }): Brief {
+  const keep = (xs: Finding[]) => xs.filter((f) => !keys.has(leakKey(f)));
+  const [costFindings, salesFindings] = [keep(b.costFindings), keep(b.salesFindings)];
+  const sum = (xs: Finding[]) => xs.reduce((s, f) => s + f.impactCents, 0);
+  return { ...b, findings: keep(b.findings), costFindings, salesFindings, weeklyCostCents: sum(costFindings), weeklySalesCents: sum(salesFindings) };
 }

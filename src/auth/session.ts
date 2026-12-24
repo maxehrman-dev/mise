@@ -69,5 +69,5 @@ export async function getSession(): Promise<Session | null> {
 /** Internal paths only, for ?next= redirects (no open redirects). */
 export function safeNext(next: string | null | undefined, fallback = "/week"): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return fallback;
-  return /^\/(findings\/[0-9a-z:_-]+|week|leaks|money|connections|onboarding|supplies|drops|inventory)$/.test(next) ? next : fallback;
+  return /^\/(findings\/[0-9a-z:_-]+|week|leaks|money|connections|onboarding|supplies|drops|inventory|activity)$/.test(next) ? next : fallback;
 }

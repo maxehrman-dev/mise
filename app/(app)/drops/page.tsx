@@ -72,7 +72,7 @@ export default async function DropsPage() {
             {next.releaseDay ? (
               <p className="small muted">Release day: about {boxes(next.releaseDay.boxes)} go in the first day, mostly preorder pickups. {next.releaseDay.compName.replace(/ Hobby$/, "")} had {next.releaseDay.compOrders} orders on its release day. Schedule {next.releaseDay.staff} at the counter.</p>
             ) : null}
-            <ApproveDrop productKey={next.product.key} label={`Approve ${cases(next.cases)}`} approved={approved(next)} />
+            <ApproveDrop productKey={next.product.key} undoKey={dropKey(next.product.key)} label={`Approve ${cases(next.cases)}`} approved={approved(next)} />
           </div>
 
           {next.comps.length ? (
@@ -103,7 +103,7 @@ export default async function DropsPage() {
 
       {later.length ? (
         <section className="stack" aria-labelledby="later-h">
-          <h2 id="later-h" className="group-label">Coming up</h2>
+          <h2 id="later-h">Coming up</h2>
           <ul className="group" role="list">
             {later.map((r) => {
               const done = approved(r);
@@ -124,7 +124,7 @@ export default async function DropsPage() {
 
       <section className="stack" aria-labelledby="past-h">
         <div className="section-head">
-          <h2 id="past-h" className="group-label">How past releases went</h2>
+          <h2 id="past-h">How past releases went</h2>
           <span className="small muted">Sold counts come from Square. Opened means boxes broken on your Friday streams.</span>
         </div>
         <div className="table-wrap">

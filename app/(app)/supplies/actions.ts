@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { db } from "@/db";
 import { getSession, type Session } from "@/auth/session";
-import { addDelivery, addSupply, recordCount, settleDelivery } from "@/supplies/store";
+import { addDelivery, addSupply, recordCount, setSupplierContact, settleDelivery, unsettleDelivery } from "@/supplies/store";
 import { rateLimit } from "@/lib/rateLimit";
 import { addDays, localParts } from "@/lib/time";
 import { log } from "@/lib/log";
@@ -122,5 +122,39 @@ export async function settleDeliveryAction(id: string, outcome: "received" | "mi
     return ok
       ? { ok: true, message: p.data.outcome === "received" ? "Marked received. On-hand amounts now include it." : "Marked as not delivered." }
       : { ok: true, message: "That delivery was already settled." };
+  });
+}
+
+/** Undo for "Received" and "Did not come". */
+export async function unsettleDeliveryAction(id: string): Promise<ActionState> {
+  const session = await getSession();
+  if (!session) return SESSION_ENDED;
+  const p = z.string().uuid().safeParse(id);
+  if (!p.success) return { ok: false, message: "That delivery no longer exists." };
+  if (!(await guarded(session, "settle"))) return { ok: false, message: "Too many changes in one hour. Wait a few minutes." };
+  return run(session, "delivery.unsettle", async () => {
+    const ok = await (await db()).asUser(session.userId, (sql) => unsettleDelivery(sql, { businessId: session.businessId, userId: session.userId, id: p.data, now: session.now }));
+    if (ok) await record(session.businessId, "unsettle", [p.data]);
+    return { ok: true, message: ok ? "Back on the list." : "That delivery is already on the list." };
+  });
+}
+
+const contactInput = z.object({
+  name: z.string().trim().min(1).max(120),
+  email: z.union([z.literal(""), z.string().trim().max(254).email("That email does not look right.")]).transform((v) => v || null),
+  phone: z.string().trim().max(40, "Keep the phone number under 40 characters.").regex(/^[0-9+().\- x]*$/, "Use only numbers in the phone field.").transform((v) => v || null),
+});
+
+export async function supplierContactAction(_prev: ActionState, form: FormData): Promise<ActionState> {
+  const session = await getSession();
+  if (!session) return SESSION_ENDED;
+  const raw = Object.fromEntries(["name", "email", "phone"].map((k) => [k, String(form.get(k) ?? "").trim()]));
+  const p = contactInput.safeParse(raw);
+  if (!p.success) return { ok: false, message: p.error.issues[0]!.message };
+  if (!(await guarded(session, "contact"))) return { ok: false, message: "Too many changes in one hour. Wait a few minutes." };
+  return run(session, "supplier.contact", async () => {
+    const ok = await (await db()).asUser(session.userId, (sql) => setSupplierContact(sql, { businessId: session.businessId, userId: session.userId, ...p.data, now: session.now }));
+    if (ok) await record(session.businessId, "contact", [raw]);
+    return ok ? { ok: true, message: "Saved." } : { ok: false, message: "That supplier is not in your business." };
   });
 }

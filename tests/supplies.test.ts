@@ -48,7 +48,7 @@ describe("supply math", () => {
 
   it("scales use by how busy the coming week looks, within limits", () => {
     const usual = new Map(Array.from({ length: 28 }, (_, i) => [new Date(Date.UTC(2026, 10, 9 - 1 - i)).toISOString().slice(0, 10), 100]));
-    expect(busyFactor([110, 110, 110, 110, 110, 110, 110], usual, "2026-11-09")).toBeCloseTo(1.1, 5);
+    expect(busyFactor([110, 110, 110, 110, 110, 110, 110], usual, "2026-11-09")).toMatchObject({ nextOrders: 770, usualOrders: 700, factor: expect.closeTo(1.1, 5) });
     expect(busyFactor([], usual, "2026-11-09")).toBeNull();
   });
 });

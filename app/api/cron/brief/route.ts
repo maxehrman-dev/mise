@@ -4,7 +4,8 @@ import { Resend } from "resend";
 import { env } from "@/env";
 import { db } from "@/db";
 import { loadDataset } from "@/findings/dataset";
-import { computeBrief } from "@/findings/engine";
+import { computeBrief, withoutSetAside } from "@/findings/engine";
+import { loadSetAside } from "@/findings/setAside";
 import { briefEmail } from "@/email/brief";
 import { log } from "@/lib/log";
 
@@ -25,7 +26,8 @@ export async function GET(req: Request) {
   let sent = 0;
   for (const o of owners) {
     if (!o.email) continue;
-    const brief = computeBrief(await loadDataset(d, o.business_id), new Date());
+    const now = new Date();
+    const brief = withoutSetAside(computeBrief(await loadDataset(d, o.business_id), now), await loadSetAside(d, o.business_id, now));
     const mail = briefEmail(brief, o.name, e.APP_URL);
     const { error } = await resend.emails.send({ from: e.BRIEF_FROM_EMAIL!, to: o.email, subject: mail.subject, html: mail.html, text: mail.text });
     if (error) log.warn("brief.email_failed", { business: o.business_id, error: error.message });

@@ -12,6 +12,10 @@ import { formatDate, formatWhen } from "@/lib/time";
 import { Chart } from "@/ui/Chart";
 import { ApproveFix } from "./ApproveFix";
 import { Winback } from "./Winback";
+import { SetAside } from "./SetAside";
+import { leakKey } from "@/findings/setAside";
+import { UndoApproval } from "@/ui/Undo";
+import { CONFIDENCE, DISMISS_REASONS, fixSteps } from "@/findings/steps";
 import type { EvidenceTable } from "@/findings/types";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -20,8 +24,6 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const found = session && /^[0-9a-f]{12}$/.test(id) ? await getFinding(session, id) : null;
   return { title: found ? found.finding.title : "Finding" };
 }
-
-const CONFIDENCE = { high: "High confidence", medium: "Medium confidence", low: "Low confidence" } as const;
 
 function cell(v: string | number, col: EvidenceTable["columns"][number]) {
   if (col.money && typeof v === "number") return formatMoney(v, { cents: v % 100 !== 0 });
@@ -59,6 +61,8 @@ export default async function FindingPage({ params }: { params: Promise<{ id: st
   const sales = f.impactKind === "sales";
   const isWinback = f.fix.kind === "winback";
   const recipients = isWinback ? await d.asUser(session.userId, (sql) => loadRecipients(sql, session.businessId, f.payload!.customerIds as string[])) : [];
+  const how = fixSteps(f);
+  const aside = brief.setAside.get(leakKey(f));
   const win = sendWindow(session.now, session.timezone);
   const factEntries = Object.entries(f.facts).filter(([, v]) => String(v).length <= 28).slice(0, 6);
 
@@ -70,14 +74,14 @@ export default async function FindingPage({ params }: { params: Promise<{ id: st
         <div className="amount-line">
           <span className={`figure ${sales ? "" : "loss"}`}>{sales ? "" : "−"}{formatMoney(f.impactCents, { cents: true })} <span className="small muted">{sales ? "a week in sales" : "a week"}</span></span>
           {f.total ? <span className="muted">{sales ? "" : "−"}{formatMoney(f.total.cents)} {f.total.label}</span> : null}
-          <span className="small strong">{CONFIDENCE[f.confidence.level]}</span>
         </div>
       </header>
 
       <div className="detail">
           <section className="stack" aria-label="Explanation">
             <p className="explain">{explanation.text}</p>
-            <p className="small muted">{f.assumption} {f.confidence.reason}</p>
+            <p className="small"><span className="strong">{CONFIDENCE[f.confidence.level].label}.</span> {CONFIDENCE[f.confidence.level].means} {f.confidence.reason}</p>
+            <p className="small muted">{f.assumption}</p>
           </section>
 
         <aside className="detail-side" aria-labelledby="fix-h">
@@ -89,7 +93,7 @@ export default async function FindingPage({ params }: { params: Promise<{ id: st
             {action ? (
               <div className="done" role="status">
                 <span className="tag">{isWinback ? "Win-back sent" : "Fix approved"}</span>
-                <span className="small muted">Approved {formatWhen(action.approvedAt, session.timezone, session.now).toLowerCase()}. {isWinback ? "Mise tracks who comes back within 30 days." : "Mise checks the result after 2 weeks of new sales."} <Link href="/money">See money tracker</Link></span>
+                <span className="small muted">Approved {formatWhen(action.approvedAt, session.timezone, session.now).toLowerCase()}. {isWinback ? "Mise tracks who comes back within 30 days." : "Mise checks the result after 2 weeks of new sales."} <Link href="/money">See money tracker</Link>{isWinback ? null : <> <UndoApproval keys={[f.key]} what="this approval" /></>}</span>
               </div>
             ) : isWinback ? (
               <Winback findingId={id} template={defaultTemplate(session.businessName, session.kind)} demo={env().features.sms === "stub"}
@@ -98,9 +102,17 @@ export default async function FindingPage({ params }: { params: Promise<{ id: st
             ) : (
               <>
                 <ApproveFix findingId={id} />
-                <p className="small muted">Mise never changes anything in Square. Approving records the decision; you make the change in Square.</p>
+                <p className="small muted">Approving records the decision and starts the two-week check. You make the change; Mise never edits Square.</p>
               </>
             )}
+            {how ? (
+              <div className="fix-steps">
+                <h3>How to do it</h3>
+                <p className="small muted">{how.where}</p>
+                <ol>{how.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+              </div>
+            ) : null}
+            {action ? null : <SetAside findingId={id} reasons={Object.entries(DISMISS_REASONS)} current={aside ? DISMISS_REASONS[aside] : null} />}
           </div>
         </aside>
 

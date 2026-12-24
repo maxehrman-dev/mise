@@ -6,7 +6,7 @@ import { DEMO_AS_OF, DEMO_TODAY } from "./cafe";
 import { generate, type GenData } from "./generate";
 import { generateCards, type CardExtras, type CardGenData } from "./generateCards";
 import { stableUuid } from "./random";
-import { seedSupplies } from "./supplies";
+import { SEED_CONTACTS, seedSupplies } from "./supplies";
 
 export const DEMO_USER_ID = stableUuid("demo-owner", "Corner Table Café");
 const SOURCE = "seed";
@@ -142,6 +142,10 @@ async function writeSupplies(sql: Sql, businessId: string, timezone: string) {
       supplyIds.set(s.key, id);
       await sql.query(`insert into supplies(id, business_id, name, unit, supplier_id, created_at) values ($1,$2,$3,$4,$5,$6)`,
         [id, b.id, s.name, s.unit, await supplierOf(s.supplier), zonedTime("2026-10-30", 12, 0, b.timezone)]);
+    }
+    for (const [name, c] of Object.entries(SEED_CONTACTS)) {
+      await supplierOf(name);
+      await sql.query(`update suppliers set order_email = $3, order_phone = $4 where business_id = $1 and name = $2`, [b.id, name, c.email, c.phone]);
     }
     await insertMany(sql, "supply_counts", ["business_id", "supply_id", "counted_at", "on_hand_milli", "counted_by"],
       sup.counts.map((c) => [b.id, supplyIds.get(c.key), c.at, Math.round(c.qty * 1000), DEMO_USER_ID]));

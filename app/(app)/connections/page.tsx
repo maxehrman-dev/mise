@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/auth/session";
 import { db } from "@/db";
 import { env } from "@/env";
-import { formatDate, formatWhen, hoursBetween } from "@/lib/time";
+import { addDays, formatDate, formatWhen, hoursBetween, localParts } from "@/lib/time";
 import { InvoiceUpload } from "./InvoiceUpload";
 import { MatchRow } from "./MatchRow";
+import { sampleInvoice } from "@/seed/sampleInvoice";
 import { DataMapKey, DataMapList } from "@/ui/DataMapList";
 
 export const metadata: Metadata = { title: "Connections" };
@@ -67,10 +68,10 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           </div>
           <span className="status">
             <span className={`dot ${squareConnected && !stale ? "dot-ok" : square ? "dot-bad" : ""}`} aria-hidden="true" />
-            {squareConnected ? (stale ? "Connected, but not synced in over 48 hours" : "Connected") : square?.status === "revoked" ? "Access revoked in Square" : square ? "Disconnected" : "Not connected"}
+            {squareConnected ? (stale ? "Connected, but not synced in over 48 hours" : session.isSample ? "Connected (sample)" : "Connected") : square?.status === "revoked" ? "Access revoked in Square" : square ? "Disconnected" : "Not connected"}
           </span>
         </div>
-        {square?.last_synced_at ? <p className="small">Last synced {formatWhen(square.last_synced_at, session.timezone, session.now)}. Mise syncs every night.</p> : null}
+        {square?.last_synced_at ? <p className="small">Last synced {formatWhen(square.last_synced_at, session.timezone, session.now).replace(/^(Today|Yesterday)/, (x) => x.toLowerCase())}. Mise syncs every night.</p> : null}
         {square?.last_error ? <p className="small field-error">{square.last_error}</p> : null}
         {session.isSample ? (
           <p className="small muted">This is sample data for {session.businessName}. Connecting a real Square account replaces it.</p>
@@ -107,7 +108,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
               : "No invoices yet. Upload an Excel or CSV export from a supplier to see what your supplies really cost."}
           </p>
         </div>
-        <InvoiceUpload suppliers={data.suppliers} primary={!(!session.isSample && !squareConnected && e.features.square)} />
+        <InvoiceUpload suppliers={data.suppliers} primary={!(!session.isSample && !squareConnected && e.features.square)} sample={session.demo && session.isSample ? sampleInvoice(data.suppliers, addDays(localParts(session.now, session.timezone).date, -1)) : null} />
       </section>
 
       <section className="stack" aria-labelledby="match-h">
@@ -115,7 +116,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           <h2 id="match-h">Items to match</h2>
           <p className="muted small">
             {data.unmatched.length
-              ? "Mise needs to know how these invoice items relate to what you sell. Nothing is left out of your numbers silently."
+              ? `Mise does not know what ${data.unmatched.length === 1 ? "this item is" : "these items are"} used for, so ${data.unmatched.length === 1 ? "it is" : "they are"} not in your cost or waste numbers yet. Match each one to what you sell, or mark it as something you do not sell.`
               : "Every invoice item is matched to your menu or marked as supplies."}
           </p>
         </div>

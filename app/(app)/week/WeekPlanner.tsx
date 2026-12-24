@@ -103,7 +103,7 @@ function DayDetail({ d, drops }: { d: DayForecast; drops: Drop[] }) {
         {d.reasons.map((r) => (
           <li key={r.label}><span>{r.label}</span>{r.effect !== null ? <span className="strong">{pct(r.effect)}</span> : null}</li>
         ))}
-        {d.weather ? <li><span>{d.weather.rainy ? `Rain, ${d.weather.precipMm.toFixed(1)} mm` : "Dry"}, high {fahrenheit(d.weather.highC)}°F</span><span className="muted">{d.weather.kind === "forecast" ? "Forecast" : "Measured"}</span></li> : null}
+        {d.weather ? <li><span>{d.weather.rainy ? `Rain, ${(d.weather.precipMm / 25.4).toFixed(1)} in` : "Dry"}, high {fahrenheit(d.weather.highC)}°F</span><span className="muted">{d.weather.kind === "forecast" ? "Forecast" : "Measured"}</span></li> : null}
       </ul>
       {!moved.length && !d.unknowns.length ? <p className="small muted">Nothing unusual is planned or expected, so this is a usual {d.weekday}.</p> : null}
 

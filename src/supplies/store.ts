@@ -4,7 +4,9 @@ import type { Count, Delivery, Supply } from "./engine";
 // Reads and writes for supplies, counts and deliveries. Every write runs as the
 // signed-in user (row level security applies) and leaves an audit entry.
 
-export async function loadSupplies(sql: Sql, businessId: string): Promise<{ supplies: Supply[]; counts: Count[]; deliveries: Delivery[] }> {
+export interface SupplierContact { name: string; email: string | null; phone: string | null }
+
+export async function loadSupplies(sql: Sql, businessId: string): Promise<{ supplies: Supply[]; counts: Count[]; deliveries: Delivery[]; contacts: SupplierContact[] }> {
   const supplies = await sql.query<{ id: string; name: string; unit: string; supplier: string | null }>(
     `select s.id, s.name, s.unit, sp.name as supplier from supplies s left join suppliers sp on sp.id = s.supplier_id
       where s.business_id = $1 and not s.archived order by s.name`, [businessId]);
@@ -16,6 +18,11 @@ export async function loadSupplies(sql: Sql, businessId: string): Promise<{ supp
       where d.business_id = $1 and d.expected_on > current_date - 120 order by d.expected_on`, [businessId]);
   const items = await sql.query<{ delivery_id: string; supply_id: string; quantity_milli: string | number; received_milli: string | number | null }>(
     `select delivery_id, supply_id, quantity_milli, received_milli from delivery_items where business_id = $1`, [businessId]);
+  // Only suppliers this business orders supplies from.
+  const contacts = await sql.query<SupplierContact>(
+    `select sp.name, sp.order_email as email, sp.order_phone as phone from suppliers sp
+      where sp.business_id = $1 and (exists (select 1 from supplies s where s.supplier_id = sp.id and not s.archived) or exists (select 1 from deliveries d where d.supplier_id = sp.id))
+      order by sp.name`, [businessId]);
   const byDelivery = new Map<string, Delivery["items"]>();
   for (const i of items) {
     const list = byDelivery.get(i.delivery_id) ?? [];
@@ -23,7 +30,7 @@ export async function loadSupplies(sql: Sql, businessId: string): Promise<{ supp
     byDelivery.set(i.delivery_id, list);
   }
   return {
-    supplies,
+    supplies, contacts,
     counts: counts.map((c) => ({ supplyId: c.supply_id, at: c.counted_at, qty: Number(c.on_hand_milli) })),
     deliveries: ds.map((d) => ({ id: d.id, supplier: d.supplier, expectedOn: d.expected_on, window: d.arrival_window, status: d.status, receivedAt: d.received_at, items: byDelivery.get(d.id) ?? [] })),
   };
@@ -90,5 +97,23 @@ export async function settleDelivery(sql: Sql, a: { businessId: string; userId: 
   if (!rows.length) return false;
   if (a.outcome === "received") await sql.query(`update delivery_items set received_milli = quantity_milli where delivery_id = $1 and business_id = $2`, [a.id, a.businessId]);
   await audit(sql, a.businessId, a.userId, `delivery.${a.outcome}`, { delivery_id: a.id }, a.now);
+  return true;
+}
+
+/** Puts a delivery back on the to-do list, as if it had never been marked. */
+export async function unsettleDelivery(sql: Sql, a: { businessId: string; userId: string; id: string; now: Date }): Promise<boolean> {
+  const rows = await sql.query(
+    `update deliveries set status = 'expected', received_at = null where id = $1 and business_id = $2 and status <> 'expected' returning id`, [a.id, a.businessId]);
+  if (!rows.length) return false;
+  await sql.query(`update delivery_items set received_milli = null where delivery_id = $1 and business_id = $2`, [a.id, a.businessId]);
+  await audit(sql, a.businessId, a.userId, "delivery.reopened", { delivery_id: a.id }, a.now);
+  return true;
+}
+
+export async function setSupplierContact(sql: Sql, a: { businessId: string; userId: string; name: string; email: string | null; phone: string | null; now: Date }): Promise<boolean> {
+  const rows = await sql.query(
+    `update suppliers set order_email = $3, order_phone = $4 where business_id = $1 and lower(name) = lower($2) returning id`, [a.businessId, a.name, a.email, a.phone]);
+  if (!rows.length) return false;
+  await audit(sql, a.businessId, a.userId, "supplier.contact", { name: a.name }, a.now);
   return true;
 }

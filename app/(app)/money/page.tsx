@@ -3,7 +3,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/auth/session";
 import { db } from "@/db";
-import { findingId } from "@/brief/service";
+import { findingId, getBrief } from "@/brief/service";
+import { measure } from "@/actions/measure";
 import { formatMoney } from "@/lib/money";
 import { formatDate, formatWhen, localParts, zonedTime } from "@/lib/time";
 import { DownloadIcon } from "@/ui/Icons";
@@ -42,6 +43,7 @@ export default async function MoneyPage() {
     return { month: month!, actions, visits };
   });
 
+  const brief = await getBrief(session);
   const DAY = 86_400_000;
   return (
     <div className="stack-lg">
@@ -65,7 +67,10 @@ export default async function MoneyPage() {
       </section>
 
       <section className="stack" aria-labelledby="fixes-h">
-        <h2 id="fixes-h">Fixes you approved</h2>
+        <div className="section-head">
+          <h2 id="fixes-h">Fixes you approved</h2>
+          <Link href="/activity" className="btn-link">See all activity</Link>
+        </div>
         {data.actions.length ? (
           <div className="table-wrap table-stack">
             <table className="table">
@@ -77,12 +82,17 @@ export default async function MoneyPage() {
                     ? a.queued ? `${a.queued} texts scheduled for 8:00 am`
                       : `${a.back} of ${a.texted} texted came back${days < 30 ? `, ${30 - days} days left to count` : ""}${a.skipped ? `. ${a.skipped} skipped (no consent)` : ""}`
                     : a.finding_key.startsWith("forecast:") ? `For ${formatDate(String(a.payload.date), { weekday: "short", month: "short", day: "numeric" })}. Make it in your Square schedule`
-                    : days < 14 ? `Measuring. Needs ${14 - days} more days of sales` : "Ready to measure";
+                    : a.finding_key.startsWith("drop:") ? "Confirm it with your distributor. Drops shows how it sold after release"
+                    : measure({ ...a, impactCents: typeof a.snapshot.impactCents === "number" ? a.snapshot.impactCents : null }, brief.results, session.now);
                   const label = a.kind === "winback" ? KIND.winback : String(a.payload.instruction ?? KIND[a.kind]);
                   return (
                     <tr key={a.id}>
                       <td data-label="Approved">{formatWhen(a.approved_at, session.timezone, session.now)}</td>
-                      <td data-label="Fix"><Link href={a.finding_key.startsWith("forecast:") ? "/week" : a.finding_key.startsWith("drop:") ? "/drops" : `/findings/${findingId(a.finding_key)}`}>{label}</Link></td>
+                      <td data-label="Fix"><Link href={a.finding_key.startsWith("forecast:") ? "/week" : a.finding_key.startsWith("drop:") ? "/drops" : `/findings/${findingId(a.finding_key)}`}>{label}</Link>
+                        {a.kind === "winback" && typeof a.payload.template === "string" ? (
+                          <details className="sent-text"><summary className="btn-link">See the text</summary><p className="small">{a.payload.template.replace(/\{first\}/g, "[first name]")}</p></details>
+                        ) : null}
+                      </td>
                       <td data-label="Status">{status}</td>
                       <td className="num" data-label="Recovered">{a.kind === "winback" ? <span className="gain">+{formatMoney(a.recovered)}</span> : <span className="muted">Not measured yet</span>}</td>
                     </tr>

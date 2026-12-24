@@ -65,6 +65,9 @@ export interface Ready {
   staffing: StaffingChange[];
   avgSpendCents: number;
   avgSpendTrendPct: number | null;
+  avgSpendPriorCents: number | null;
+  /** The biggest reason the average order moved, from the same sale lines. */
+  avgSpendWhy: string | null;
 }
 export type Forecast = Calibrating | Ready;
 
@@ -380,6 +383,7 @@ export function computeForecast(ds: Dataset, asOf: Date): Forecast {
   const spend = (ds_: string[]) => { const o = ds_.reduce((s, d) => s + stats.get(d)!.orders, 0); return o ? ds_.reduce((s, d) => s + stats.get(d)!.sales, 0) / o : 0; };
   const avgSpend = spend(recent);
   const avgSpendTrendPct = prior.length ? Math.round((avgSpend / spend(prior) - 1) * 1000) / 10 : null;
+  const avgSpendWhy = prior.length && avgSpendTrendPct && Math.abs(avgSpendTrendPct) >= 1 ? spendWhy(ds, new Set(prior), new Set(recent), avgSpendTrendPct > 0) : null;
   const target = ds.settings.salesPerLaborHourCents;
 
   // Usual staffing per weekday and hour (last 4 weeks of shifts).
@@ -455,5 +459,24 @@ export function computeForecast(ds: Dataset, asOf: Date): Forecast {
     if (run) staffing.push(run);
   }
 
-  return { status: "ready", openDays, days, factors: learned.factors, accuracy, staffing, avgSpendCents: Math.round(avgSpend), avgSpendTrendPct };
+  return { status: "ready", openDays, days, factors: learned.factors, accuracy, staffing, avgSpendCents: Math.round(avgSpend), avgSpendTrendPct, avgSpendPriorCents: prior.length ? Math.round(spend(prior)) : null, avgSpendWhy };
+}
+
+/** Splits a change in the average order into discounts, items per order and price per item, and names the largest. */
+function spendWhy(ds: Dataset, before: Set<string>, after: Set<string>, up: boolean): string | null {
+  const part = (dates: Set<string>) => {
+    const orders = new Set<string>();
+    let qty = 0, gross = 0, discount = 0;
+    for (const l of ds.lines) if (dates.has(l.date)) { orders.add(l.orderId); qty += l.qty; gross += l.gross; discount += l.discount; }
+    return orders.size && qty ? { items: qty / orders.size, price: gross / qty, discount: discount / orders.size } : null;
+  };
+  const [a, b] = [part(before), part(after)];
+  if (!a || !b) return null;
+  const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
+  const causes = [
+    { cents: a.discount - b.discount, text: `discounts: ${usd(b.discount)} an order, from ${a.discount < 0.5 ? "none" : usd(a.discount)}` },
+    { cents: (b.items - a.items) * a.price, text: `items per order: ${b.items.toFixed(2)}, from ${a.items.toFixed(2)}` },
+    { cents: (b.price - a.price) * b.items, text: `price per item: ${usd(b.price)}, from ${usd(a.price)}` },
+  ].filter((c) => (up ? c.cents > 0 : c.cents < 0)).sort((x, y) => Math.abs(y.cents) - Math.abs(x.cents));
+  return causes[0] ? `Mostly ${causes[0].text}.` : null;
 }

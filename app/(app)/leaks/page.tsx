@@ -6,11 +6,11 @@ import { findingId, getBrief } from "@/brief/service";
 import { formatWhole } from "@/lib/money";
 import { addDays, formatDate, formatRange, formatWhen } from "@/lib/time";
 import { FINDING_LABELS, type Finding } from "@/findings/types";
+import { leakKey } from "@/findings/setAside";
+import { CONFIDENCE, DISMISS_REASONS } from "@/findings/steps";
 import { DownloadIcon } from "@/ui/Icons";
 
 export const metadata: Metadata = { title: "Leaks" };
-
-const CONFIDENCE = { high: "High confidence", medium: "Medium confidence", low: "Low confidence" } as const;
 
 function LeakRow({ f, rank, max, approved }: { f: Finding; rank: number; max: number | null; approved: boolean }) {
   const sales = f.impactKind === "sales";
@@ -22,7 +22,7 @@ function LeakRow({ f, rank, max, approved }: { f: Finding; rank: number; max: nu
           <span className="leak-title">{f.title}</span>
           <span className="leak-meta">
             {approved ? <span className="tag">Fix approved</span> : <span>Fix: {f.fix.label}</span>}
-            {f.confidence.level !== "high" ? <span>{CONFIDENCE[f.confidence.level]}</span> : null}
+            {f.confidence.level !== "high" ? <span>{CONFIDENCE[f.confidence.level].label}</span> : null}
           </span>
         </span>
         <span className="leak-amount">
@@ -40,10 +40,11 @@ export default async function BriefPage() {
   if (!session) redirect("/login");
   const b = await getBrief(session);
   const cost = b.costFindings;
-  const top = cost[0] ?? b.findings[0];
+  const top = cost[0] ?? b.salesFindings[0];
   const max = Math.max(1, ...cost.map((f) => f.impactCents));
   const weekStart = formatRange(addDays(b.end, -6), b.end);
-  const lapsed = b.salesFindings[0];
+  const lapsed = b.salesFindings.find((f) => f.type === "lapsed_regulars");
+  const found = b.results.filter((r) => r.status === "finding").length;
 
   return (
     <div className="stack-lg">
@@ -110,11 +111,29 @@ export default async function BriefPage() {
         </section>
       ) : null}
 
+      {b.asideFindings.length ? (
+        <section className="stack" aria-labelledby="aside-h">
+          <div className="section-head">
+            <h2 id="aside-h">Set aside</h2>
+            <span className="small muted">Not in the total above</span>
+          </div>
+          <ul className="group" role="list">
+            {b.asideFindings.map((f) => (
+              <li key={f.key} className="group-row aside-row">
+                <Link href={`/findings/${findingId(f.key)}`}>{f.title}</Link>
+                <span className="small muted">{DISMISS_REASONS[b.setAside.get(leakKey(f))!]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <section className="stack" aria-labelledby="checked-h">
         <h2 id="checked-h">What Mise checked</h2>
         <p>
-          {b.results.filter((r) => r.status === "finding").length} of {b.results.length} checks found something.
-          {b.results.some((r) => r.status !== "finding") ? " The rest:" : " Every check had enough data to run."}
+          Mise ran {b.results.length} checks this week, and {found === b.results.length ? "each one" : found === 1 ? "one" : `${found} of them`} found something:{" "}
+          {b.results.map((r) => FINDING_LABELS[r.status === "finding" ? r.finding.type : r.type].toLowerCase()).join(", ")}.
+          {b.results.some((r) => r.status !== "finding") ? " What the others said:" : ""}
         </p>
         {b.results.some((r) => r.status !== "finding") ? (
           <ul className="checks">

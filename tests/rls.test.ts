@@ -12,7 +12,7 @@ let bizB: string;
 const TABLES = [
   "businesses", "memberships", "locations", "connections", "sync_runs", "catalog_items", "customers", "orders",
   "order_line_items", "refunds", "team_members", "shifts", "suppliers", "invoice_uploads", "invoice_lines",
-  "ingredient_mappings", "actions", "action_messages", "recoveries", "explanations", "audit_log",
+  "ingredient_mappings", "dismissals", "actions", "action_messages", "recoveries", "explanations", "audit_log",
 ];
 
 async function seedOne(biz: string, user: string, tag: string) {
@@ -35,6 +35,7 @@ async function seedOne(biz: string, user: string, tag: string) {
     const [act] = await sql.query<{ id: string }>(`insert into actions(business_id, kind, finding_key, finding_snapshot, status, approved_by, approved_at) values ($1,'winback','k','{}','approved',$2,now()) returning id`, [biz, user]);
     await sql.query(`insert into action_messages(business_id, action_id, customer_id, status) values ($1,$2,$3,'stubbed')`, [biz, act!.id, cust!.id]);
     await sql.query(`insert into recoveries(business_id, action_id, customer_id, order_id, amount_cents, visited_at) values ($1,$2,$3,$4,525,now())`, [biz, act!.id, cust!.id, order!.id]);
+    await sql.query(`insert into dismissals(business_id, finding_key, reason, created_by) values ($1,'k','wrong',$2)`, [biz, user]);
     await sql.query(`insert into explanations(business_id, finding_hash, text, source) values ($1,'h','t','template')`, [biz]);
     await sql.query(`insert into audit_log(business_id, actor_kind, event) values ($1,'system','seeded')`, [biz]);
   });

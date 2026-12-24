@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { formatDate, localParts } from "@/lib/time";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { getSession } from "@/auth/session";
+import { JOURNAL_COOKIE } from "@/db/sandbox";
+import { StartOver } from "@/ui/StartOver";
 import { BrandMark } from "@/ui/BrandMark";
 import { BusinessSwitch } from "@/ui/BusinessSwitch";
 import { Nav, type NavItem } from "@/ui/Nav";
@@ -30,6 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const session = await getSession();
   if (!session) redirect("/login");
   const nav = navFor(vertical(session.kind).modules);
+  const changed = session.demo && session.isSample && Boolean((await cookies()).get(JOURNAL_COOKIE)?.value);
   const tucked = nav.some((i) => i.desktopOnly);
   return (
     <div className="shell">
@@ -41,6 +45,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {session.isSample ? <span>Sample data</span> : null}
           <BusinessSwitch current={session.businessId} businesses={session.businesses} />
           <Link href="/onboarding" className="foot-setup">{session.profile ? "Your setup plan" : "Set up your business"}</Link>
+          <Link href="/activity" className="foot-setup">Activity</Link>
           <span className="foot-links"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link></span>
         </div>
       </aside>
@@ -52,9 +57,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <BusinessSwitch current={session.businessId} businesses={session.businesses} />
         </div>
         {session.isSample ? (
-          <p className="sandbox-note small muted">
-            Sample business: made-up data, with the clock stopped at {formatDate(localParts(session.now, session.timezone).date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}, 8:00 am. Nothing here is real.
-          </p>
+          <div className="sandbox-note small muted"><p>
+            Sample business: made-up data, with the clock stopped at {formatDate(localParts(session.now, session.timezone).date, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}, 8:00 am. Nothing here is real.{changed ? " Your changes are only visible to you." : ""}
+          </p>{changed ? <StartOver /> : null}</div>
         ) : null}
         {children}
       </main>

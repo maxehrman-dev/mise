@@ -49,7 +49,7 @@ export default async function InventoryPage() {
 
       <section className="stack" aria-labelledby="under-h">
         <div className="section-head">
-          <h2 id="under-h" className="group-label">Tagged under market</h2>
+          <h2 id="under-h">Tagged under market</h2>
           {under ? <Link className="btn-link" href={`/findings/${findingId(under.key)}`}>See what this cost you</Link> : null}
         </div>
         {inv.underpriced.length ? (
@@ -72,7 +72,7 @@ export default async function InventoryPage() {
 
       <section className="stack" aria-labelledby="movers-h">
         <div className="section-head">
-          <h2 id="movers-h" className="group-label">Players moving your case</h2>
+          <h2 id="movers-h">Players moving your case</h2>
           <span className="small muted">Last 4 weeks, from sold listings</span>
         </div>
         <ul className="group" role="list">
@@ -96,7 +96,7 @@ export default async function InventoryPage() {
 
       <section className="stack" aria-labelledby="sealed-h">
         <div className="section-head">
-          <h2 id="sealed-h" className="group-label">Sealed on the shelf</h2>
+          <h2 id="sealed-h">Sealed on the shelf</h2>
           {sealedFinding ? <Link className="btn-link" href={`/findings/${findingId(sealedFinding.key)}`}>What to do with the leftovers</Link> : null}
         </div>
         <div className="table-wrap">
@@ -117,7 +117,7 @@ export default async function InventoryPage() {
 
       <section className="stack" aria-labelledby="aging-h">
         <div className="section-head">
-          <h2 id="aging-h" className="group-label">In the case over {AGING_DAYS} days</h2>
+          <h2 id="aging-h">In the case over {AGING_DAYS} days</h2>
           <span className="small muted">Tagged well over market, or no market price to go on</span>
         </div>
         {inv.aging.length ? (

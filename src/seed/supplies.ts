@@ -34,6 +34,14 @@ export const SEED_SUPPLIES: SeedSupply[] = [
   { key: "holiday", name: "Holiday cups", unit: "sleeves", supplier: "Lakeshore Paper", perDay: null, schedule: [], lastCount: null },
 ];
 
+/** Made-up contacts: .example addresses and 555-01 numbers reach nobody. */
+export const SEED_CONTACTS: Record<string, { email: string; phone: string }> = {
+  "Heartland Dairy": { email: "orders@heartlanddairy.example", phone: "(312) 555-0118" },
+  "Prairie Oat Co.": { email: "orders@prairieoat.example", phone: "(312) 555-0127" },
+  "Two Rivers Roasting": { email: "wholesale@tworivers.example", phone: "(312) 555-0135" },
+  "Lakeshore Paper": { email: "orders@lakeshorepaper.example", phone: "(312) 555-0142" },
+};
+
 const START = addDays(DEMO_TODAY, -28); // Monday, November 2
 const COUNT_DAYS = new Set([2, 6]); // Wednesday, Sunday
 

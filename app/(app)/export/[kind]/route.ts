@@ -11,11 +11,8 @@ import { getCollectibles } from "@/collectibles/view";
 const STATUS: Record<string, string> = { learned: "Learned", learning: "Learning", no_effect: "No clear effect", not_connected: "Not connected", first_time: "First time", seen: "Seen" };
 
 export async function GET(_req: Request, { params }: { params: Promise<{ kind: string }> }) {
-  const session = await getSession();
-  if (!session) return new Response("Sign in to download.", { status: 401 });
   const { kind } = await params;
-  const meta = { title: `Mise ${kind}`, business: session.businessName };
-
+  // Linked from the public site too, and holds no one's data.
   if (kind === "invoice-template.xlsx") {
     return xlsxResponse(await toXlsx([{
       name: "Invoice lines", note: "One row per invoice line. Delete the example rows, then upload this file on Connections.",
@@ -28,8 +25,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
         { invoice_number: "EXAMPLE-1", invoice_date: "2026-11-02", sku: "OAT-32", description: "Barista oat milk, 6 x 32 fl oz", qty: 2, uom: "case", pack: 6, size: 32, size_unit: "fl oz", amount: 6720 },
         { invoice_number: "EXAMPLE-1", invoice_date: "2026-11-02", sku: "CRS-1", description: "Butter croissant", qty: 48, uom: "each", pack: 1, size: 1, size_unit: "each", amount: 6720 },
       ],
-    }], meta), "mise-invoice-template.xlsx");
+    }], { title: "Mise invoice template", business: "Your business" }), "mise-invoice-template.xlsx");
   }
+
+  const session = await getSession();
+  if (!session) return new Response("Sign in to download.", { status: 401 });
+  const meta = { title: `Mise ${kind}`, business: session.businessName };
 
   if (kind === "supplies.xlsx") {
     const s = await getSupplies(session);
@@ -94,7 +95,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
       columns: [{ key: "date", header: "Date", format: "date" }, { key: "weekday", header: "Day" }, { key: "orders", header: "Orders", format: "int" }, { key: "low", header: "Low", format: "int" },
         { key: "high", header: "High", format: "int" }, { key: "sales", header: "Expected sales", format: "money", width: 16 }, { key: "weather", header: "Weather", width: 18 }, { key: "notes", header: "Notes", width: 70 }],
       rows: f.days.map((d) => ({ date: d.date, weekday: d.weekday, orders: d.orders, low: d.low, high: d.high, sales: d.salesCents,
-        weather: d.weather ? `${d.weather.rainy ? "Rain, " : ""}${Math.round(d.weather.highC)} C high` : "", notes: [...d.reasons.filter((r) => r.effect).map((r) => r.label), ...d.unknowns.map((u) => `${u.title}: first time, no adjustment`)].join("; ") })) };
+        weather: d.weather ? `${d.weather.rainy ? "Rain, " : ""}${Math.round(d.weather.highC * 9 / 5 + 32)} F high` : "", notes: [...d.reasons.filter((r) => r.effect).map((r) => r.label), ...d.unknowns.map((u) => `${u.title}: first time, no adjustment`)].join("; ") })) };
     const hourly: Sheet = { name: "Hourly", columns: [{ key: "date", header: "Date", format: "date" }, { key: "hour", header: "Hour" }, { key: "orders", header: "Orders", format: "int" },
       { key: "low", header: "Low", format: "int" }, { key: "high", header: "High", format: "int" }, { key: "usual", header: "Usual staff", format: "int" }, { key: "plan", header: "Planned staff", format: "int" }],
       rows: f.days.flatMap((d) => d.hours.map((h) => ({ date: d.date, hour: hourLabel(h.hour), orders: h.orders, low: h.low, high: h.high, usual: h.staffUsual, plan: h.staffNeeded }))) };
@@ -108,7 +109,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
     return xlsxResponse(await toXlsx([{ name: "Leaks", note: `Data through ${b.end}. Weekly amounts.`,
       columns: [{ key: "type", header: "Type", width: 24 }, { key: "title", header: "Finding", width: 80 }, { key: "amount", header: "Per week", format: "money" }, { key: "kind", header: "Kind" },
         { key: "confidence", header: "Confidence" }, { key: "fix", header: "Fix", width: 50 }],
-      rows: b.findings.map((f) => ({ type: FINDING_LABELS[f.type], title: f.title, amount: f.impactCents, kind: f.impactKind === "sales" ? "Lost sales" : "Cost", confidence: f.confidence.level, fix: f.fix.label })) }], meta), "mise-leaks.xlsx");
+      rows: [...b.costFindings, ...b.salesFindings].map((f) => ({ type: FINDING_LABELS[f.type], title: f.title, amount: f.impactCents, kind: f.impactKind === "sales" ? "Lost sales" : "Cost", confidence: f.confidence.level, fix: f.fix.label })) }], meta), "mise-leaks.xlsx");
   }
 
   if (kind === "money.xlsx") {

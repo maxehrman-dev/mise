@@ -12,6 +12,7 @@ import { WeekPlanner } from "./WeekPlanner";
 import { ApproveStaffing } from "./ApproveStaffing";
 import { Plans, type PlanRow } from "./Plans";
 import Link from "next/link";
+import { UndoApproval } from "@/ui/Undo";
 import { getSupplies } from "@/supplies/view";
 import { dropsView } from "@/collectibles/drops";
 import { qty, supplyNote } from "@/supplies/engine";
@@ -39,7 +40,7 @@ export default async function WeekPage() {
     .map((e) => ({
       id: e.id, kind: e.kind, kindLabel: PLAN_KINDS[e.kind as PlanKind] ?? e.kind, title: e.title,
       when: e.startsOn === e.endsOn ? formatDate(e.startsOn, { weekday: "short", month: "short", day: "numeric" }) : formatRange(e.startsOn, e.endsOn),
-      status: planStatus(e, f),
+      status: endingApproved(e.title, b.actions) ? "You approved ending this. Turn it off in Square, then remove it here." : planStatus(e, f),
     }));
 
   return (
@@ -105,6 +106,11 @@ export default async function WeekPage() {
   );
 }
 
+/** True when the fix that ends this promotion has been approved. */
+function endingApproved(title: string, actions: Map<string, { kind: string; payload: Record<string, unknown> }>): boolean {
+  return [...actions.values()].some((a) => a.kind === "end_promo" && String(a.payload.instruction ?? "").toLowerCase().includes(`"${title.toLowerCase()}"`));
+}
+
 function planStatus(e: { kind: string; title: string }, f: Forecast): string {
   if (e.kind === "closed") return "Forecast shows no orders.";
   const factor = f.factors.find((x) => x.evidence.includes(e.title));
@@ -168,7 +174,12 @@ function ReadyView({ f, today, drops, approved }: { f: Ready; today: string; dro
               <p className="small">
                 {net < 0 ? `Together they save ${formatWhole(-net)} in wages this week, at your average wage.` : `Together they add ${formatWhole(net)} in wages to cover the rush.`}
               </p>
-              {pending.length ? <ApproveStaffing count={pending.length} /> : <p className="small strong">Approved. Make the changes in your Square schedule; Mise does not edit it.</p>}
+              {pending.length ? <ApproveStaffing count={pending.length} /> : (
+                <div className="stack-tight" role="status">
+                  <p className="small strong">Approved. Make the changes in Square Dashboard, Staff, Scheduling; Mise does not edit it.</p>
+                  <p className="small">Recorded in <Link href="/money">Money</Link>, where Mise checks whether the saving shows up. <UndoApproval onSlate keys={approved.map(staffingKey)} what="the staffing changes" /></p>
+                </div>
+              )}
             </>
           ) : (
             <p>Your usual schedule fits every hour of this week&apos;s range. No changes suggested.</p>
@@ -280,7 +291,10 @@ function Accuracy({ f }: { f: Ready }) {
         </li>
         {trend !== null ? (
           <li className="group-row stat">
-            <span>Compared with the 4 weeks before</span>
+            <span className="stack-tight">
+              <span>{trend === 0 ? "Same as the 4 weeks before" : `${trend > 0 ? "Up" : "Down"} from ${formatMoney(f.avgSpendPriorCents!, { cents: true })} in the 4 weeks before`}</span>
+              {f.avgSpendWhy ? <span className="small muted">{f.avgSpendWhy}</span> : null}
+            </span>
             <span className="strong">{trend === 0 ? "No change" : `${trend > 0 ? "+" : "−"}${Math.abs(trend).toFixed(1)}%`}</span>
           </li>
         ) : null}

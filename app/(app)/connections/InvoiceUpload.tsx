@@ -8,13 +8,20 @@ const REQUIRED: (keyof ColumnMap)[] = ["invoiceNumber", "invoiceDate", "sku", "d
 const OPTIONAL: (keyof ColumnMap)[] = ["unit", "packCount", "packSize", "packUnit", "lineTotal", "unitPrice"];
 const MAX_BYTES = 2 * 1024 * 1024;
 
-export function InvoiceUpload({ suppliers, primary }: { suppliers: string[]; primary: boolean }) {
+export function InvoiceUpload({ suppliers, primary, sample }: { suppliers: string[]; primary: boolean; sample: { supplier: string; name: string; text: string } | null }) {
   const [file, setFile] = useState<{ name: string; text: string; headers: string[]; preview: Record<string, string>[] } | null>(null);
   const [supplier, setSupplier] = useState("");
   const [map, setMap] = useState<Partial<ColumnMap>>({});
   const [fileError, setFileError] = useState<string | null>(null);
   const [result, setResult] = useState<UploadState>({ kind: "idle" });
   const [pending, start] = useTransition();
+
+  function load(name: string, text: string) {
+    const { headers, rows } = parseCsv(text);
+    if (headers.length < 3 || rows.length === 0) { setFileError("This file has no header row with data under it. Check the first sheet, or use the invoice template."); return; }
+    setFile({ name, text, headers, preview: rows.slice(0, 3) });
+    setMap(guessColumnMap(headers));
+  }
 
   async function choose(f: File | undefined) {
     setResult({ kind: "idle" });
@@ -31,10 +38,7 @@ export function InvoiceUpload({ suppliers, primary }: { suppliers: string[]; pri
       if (!res.ok) { setFileError(res.message); return; }
       text = res.csv;
     } else text = await f.text();
-    const { headers, rows } = parseCsv(text);
-    if (headers.length < 3 || rows.length === 0) { setFileError("This file has no header row with data under it. Check the first sheet, or use the invoice template."); return; }
-    setFile({ name: f.name, text, headers, preview: rows.slice(0, 3) });
-    setMap(guessColumnMap(headers));
+    load(f.name, text);
   }
 
   const missing = REQUIRED.filter((k) => !map[k]).concat(map.lineTotal || map.unitPrice ? [] : ["lineTotal"]);
@@ -63,6 +67,7 @@ export function InvoiceUpload({ suppliers, primary }: { suppliers: string[]; pri
             <span className="small muted">{file ? file.name : "No file chosen"}</span>
           </div>
           {fileError ? <span className="field-error" role="alert">{fileError}</span> : null}
+          {sample ? <button type="button" className="btn-link" onClick={() => { setResult({ kind: "idle" }); setFileError(null); setSupplier(sample.supplier); load(sample.name, sample.text); }}>No file handy? Try a sample invoice from {sample.supplier}</button> : null}
           <a className="btn-link" href="/export/invoice-template.xlsx" download>Download an Excel template with the right columns</a>
         </div>
       </div>
