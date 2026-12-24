@@ -5,7 +5,7 @@ The sandbox clock is stopped at Monday, November 30, 2026, so the numbers do not
 
 ## Before you start
 
-- Open the site once, 5 minutes early, on the computer you will present from. The first visit is the slow one.
+- Open the site once, 5 minutes early, on the computer you will present from. The first visit after a quiet spell can take about 10 seconds; after that, pages take under 2.
 - If "Start over" shows at the top of a sandbox screen, press it. It clears your practice clicks.
 - Click "Switch to Dugout Cards & Collectibles" in the sidebar for the card shop. Leave the café for food and drink owners.
 - Have a phone open on the same page. It works there too, and handing it over is a good moment.
