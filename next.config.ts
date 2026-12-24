@@ -29,8 +29,8 @@ const config: NextConfig = {
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
   serverExternalPackages: ["@electric-sql/pglite", "postgres", "square", "twilio", "exceljs"],
-  // Migrations are read from disk at runtime; make sure Vercel ships them with every function.
-  outputFileTracingIncludes: { "/**": ["./supabase/**/*.sql"] },
+  // Migrations and the ready-made sandbox are read from disk at runtime; ship them with every function.
+  outputFileTracingIncludes: { "/**": ["./supabase/**/*.sql", "./data/*.tar.gz"] },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

@@ -4,18 +4,19 @@ import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { env } from "@/env";
+import { appliedSet, JOURNAL_COOKIE } from "@/db/sandbox";
 
-// The sandbox runs one database per serverless instance, so a change saved on one
+// Each server instance keeps its own copy of the sandbox, so a change saved on one
 // instance is missing on the next. Each visitor's sandbox changes are kept as a short
 // list in a cookie and applied, once, by any instance that has not seen them yet.
 // Every replayed write is idempotent (fixed ids, "on conflict do nothing"), and each
 // entry goes back through the same action, so the same validation runs again.
 // Only in demo mode; real accounts use one shared database and never read this cookie.
 
-export const JOURNAL_COOKIE = "mise_sandbox";
 const MAX_BYTES = 3600;
 
-export type JournalOp = "fix" | "winback" | "staff" | "plan_add" | "plan_remove" | "supply_add" | "count" | "delivery_add" | "settle" | "drop";
+export type JournalOp = "fix" | "winback" | "staff" | "plan_add" | "plan_remove" | "supply_add" | "count" | "delivery_add" | "settle" | "drop"
+  | "undo" | "dismiss" | "restore" | "unsettle" | "contact" | "invoice" | "match" | "local";
 export interface Entry { i: string; b: string; o: JournalOp; a: unknown[] }
 
 const als = new AsyncLocalStorage<true>();
@@ -48,15 +49,12 @@ export async function record(businessId: string, o: JournalOp, a: unknown[]): Pr
   const list = decode(store.get(JOURNAL_COOKIE)?.value);
   const entry: Entry = { i: randomBytes(5).toString("hex"), b: businessId, o, a };
   list.push(entry);
-  markApplied(entry.i); // this instance just did it
+  (await appliedSet()).add(entry.i); // this copy just did it
   while (list.length > 1 && encode(list).length > MAX_BYTES) list.shift();
   store.set(JOURNAL_COOKIE, encode(list), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 7 * 24 * 3600 });
 }
 
-const g = globalThis as unknown as { __miseApplied?: Set<string>; __miseReplay?: Promise<void> };
-g.__miseApplied ??= new Set();
-export const markApplied = (id: string) => g.__miseApplied!.add(id);
-export const applied = (id: string) => g.__miseApplied!.has(id);
+const g = globalThis as unknown as { __miseReplay?: Promise<void> };
 
 /** Runs replays one at a time on this instance, so two renders never apply the same entry twice. */
 export function serialize(fn: () => Promise<void>): Promise<void> {

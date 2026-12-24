@@ -37,10 +37,12 @@ async function asUserOn(sql: Sql, userId: string) {
   await sql.query(USER_SETUP[1]!);
 }
 
-export async function createPgliteDb(dataDir?: string): Promise<Db> {
+/** `snapshot`: a gzipped data directory (src/seed/snapshot.ts) to start from when dataDir is new. */
+export async function createPgliteDb(dataDir?: string, snapshot?: Buffer): Promise<Db> {
   const { PGlite, types } = await import("@electric-sql/pglite");
   if (dataDir) mkdirSync(dataDir, { recursive: true });
   const pg = new PGlite(dataDir, {
+    ...(snapshot ? { loadDataDir: new Blob([new Uint8Array(snapshot)], { type: "application/x-gzip" }), relaxedDurability: true } : {}),
     parsers: { [types.INT8]: toSafeNumber, [types.DATE]: (v: string) => v },
   });
   await pg.waitReady;

@@ -1,7 +1,8 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { log } from "@/lib/log";
-import { applied, asReplay, decode, JOURNAL_COOKIE, markApplied, serialize, type Entry } from "./journal";
+import { appliedSet, JOURNAL_COOKIE } from "@/db/sandbox";
+import { asReplay, decode, serialize, type Entry } from "./journal";
 
 // Loaded lazily from getSession, so the actions it calls can import the session module.
 
@@ -26,18 +27,27 @@ async function apply(e: Entry): Promise<void> {
     case "count": { const { countAction } = await import("../../app/(app)/supplies/actions"); await countAction(s(0), s(1), s(2)); return; }
     case "delivery_add": { const { addDeliveryAction } = await import("../../app/(app)/supplies/actions"); await addDeliveryAction(null, form(e.a[0] as Record<string, unknown>)); return; }
     case "settle": { const { settleDeliveryAction } = await import("../../app/(app)/supplies/actions"); await settleDeliveryAction(s(0), s(1) === "missed" ? "missed" : "received"); return; }
+    case "undo": { const { undoApprovalAction } = await import("../../app/(app)/undo-actions"); await undoApprovalAction((e.a[0] as unknown[]).map(String)); return; }
+    case "dismiss": { const { dismissAction } = await import("../../app/(app)/undo-actions"); await dismissAction(s(0), s(1)); return; }
+    case "restore": { const { restoreAction } = await import("../../app/(app)/undo-actions"); await restoreAction(s(0)); return; }
+    case "unsettle": { const { unsettleDeliveryAction } = await import("../../app/(app)/supplies/actions"); await unsettleDeliveryAction(s(0)); return; }
+    case "contact": { const { supplierContactAction } = await import("../../app/(app)/supplies/actions"); await supplierContactAction(null, form(e.a[0] as Record<string, unknown>)); return; }
+    case "invoice": { const { uploadInvoices } = await import("../../app/(app)/connections/actions"); await uploadInvoices(e.a[0]); return; }
+    case "match": { const { saveMatch } = await import("../../app/(app)/connections/actions"); await saveMatch(e.a[0], s(1)); return; }
+    case "local": return; // a change too large for the cookie: kept only in this server's copy
     case "drop": { const { approveDropAction } = await import("../../app/(app)/drops/actions"); await approveDropAction(s(0)); return; }
   }
 }
 
 /** Applies this visitor's sandbox changes for the open business that this instance has not seen. */
 export async function replayJournal(businessId: string): Promise<void> {
-  const pending = decode((await cookies()).get(JOURNAL_COOKIE)?.value).filter((e) => e.b === businessId && !applied(e.i));
+  const applied = await appliedSet();
+  const pending = decode((await cookies()).get(JOURNAL_COOKIE)?.value).filter((e) => e.b === businessId && !applied.has(e.i));
   if (!pending.length) return;
   await serialize(async () => {
     for (const e of pending) {
-      if (applied(e.i)) continue;
-      markApplied(e.i);
+      if (applied.has(e.i)) continue;
+      applied.add(e.i);
       try {
         await asReplay(() => apply(e));
       } catch (err) {

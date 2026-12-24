@@ -1,7 +1,7 @@
 "use server";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { db } from "@/db";
+import { signupDb, type Db } from "@/db";
 import { joinWaitlist, POS_OPTIONS, setWaitlistPos, type Pos } from "@/actions/waitlist";
 import { clientIp, rateLimit } from "@/lib/rateLimit";
 import { log } from "@/lib/log";
@@ -14,8 +14,8 @@ export type JoinState =
 const email = z.string().trim().toLowerCase().max(254).email("That email does not look right. Try owner@yourbusiness.com.");
 const BUSY = "Too many tries from this network. Try again in an hour.";
 
-async function allowed(scope: string): Promise<boolean> {
-  return rateLimit(await db(), `waitlist:${scope}:${clientIp(await headers())}`, 10, 3600);
+async function allowed(d: Db, scope: string): Promise<boolean> {
+  return rateLimit(d, `waitlist:${scope}:${clientIp(await headers())}`, 10, 3600);
 }
 
 export async function joinWaitlistAction(_prev: JoinState, form: FormData): Promise<JoinState> {
@@ -24,8 +24,13 @@ export async function joinWaitlistAction(_prev: JoinState, form: FormData): Prom
   const parsed = email.safeParse(String(form.get("email") ?? ""));
   if (!parsed.success) return { kind: "error", message: parsed.error.issues[0]!.message };
   try {
-    if (!(await allowed("join"))) return { kind: "error", message: BUSY };
-    const row = await (await db()).tx((sql) => joinWaitlist(sql, parsed.data));
+    const d = await signupDb();
+    if (!d) {
+      log.error("waitlist.no_database", { fix: "set SUPABASE_DB_URL" });
+      return { kind: "error", message: "Signups are not open on this copy of the site yet, so your email was not saved." };
+    }
+    if (!(await allowed(d, "join"))) return { kind: "error", message: BUSY };
+    const row = await d.tx((sql) => joinWaitlist(sql, parsed.data));
     log.info("waitlist.joined");
     return { kind: "joined", id: row.id, email: parsed.data };
   } catch (err) {
@@ -44,8 +49,10 @@ export async function waitlistPosAction(input: { id: string; email: string; pos:
   const parsed = posInput.safeParse(input);
   if (!parsed.success) return { ok: false, message: "That answer was not saved. You are still on the list." };
   try {
-    if (!(await allowed("pos"))) return { ok: false, message: BUSY };
-    const ok = await (await db()).tx((sql) => setWaitlistPos(sql, parsed.data));
+    const d = await signupDb();
+    if (!d) return { ok: false, message: "That answer was not saved." };
+    if (!(await allowed(d, "pos"))) return { ok: false, message: BUSY };
+    const ok = await d.tx((sql) => setWaitlistPos(sql, parsed.data));
     return ok ? { ok: true, message: `Thanks. Noted: ${POS_OPTIONS[parsed.data.pos]}.` } : { ok: false, message: "That answer was not saved. You are still on the list." };
   } catch (err) {
     log.error("waitlist.pos_failed", { error: err instanceof Error ? err.message : String(err) });
